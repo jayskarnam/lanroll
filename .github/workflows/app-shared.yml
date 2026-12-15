@@ -1,0 +1,47 @@
+name: app-shared
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app-shared.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/app-shared.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  jvm:
+    name: Tests and coverage (JVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test, and fail under 95% line coverage
+        run: ./gradlew --no-daemon :shared:jvmTest :shared:koverVerify :shared:koverXmlReport
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-coverage
+          path: app/shared/build/reports/kover/
+
+  ios:
+    name: Tests and XCFramework (iOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test on the iOS simulator and build the XCFramework
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test :shared:assembleLanrollSharedReleaseXCFramework

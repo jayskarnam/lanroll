@@ -9,7 +9,7 @@ The HTTP API between the phone apps and the NAS server. Version 1, under `/v1/`.
 - **Phone port** (default `8443`): this API. **Admin port** (default `8444`): the [admin API](#admin-api), same NAS certificate, no client certificates.
 - The phone pins the **SHA-256 of the NAS certificate's public key** (SubjectPublicKeyInfo), shown as 64 hex characters. Pinning the key rather than the certificate lets the certificate be renewed without re-pairing.
 - Connections from outside the home networks are closed before the TLS handshake. A client certificate from a revoked phone fails the handshake.
-- **Client certificate required** on every endpoint except the four marked 🔓.
+- **Client certificate required** on every endpoint except the five marked 🔓.
 - Every authenticated request acts **only on the calling phone's user**. IDs belonging to another user behave exactly like IDs that don't exist (`404 not_found`).
 
 ## Approval signatures
@@ -87,6 +87,7 @@ Items in the Trash are deleted for good automatically 30 days after they were de
 | Pairing code | 128 random bits, 26 Base32 characters (`A–Z`, `2–7`). Case, spaces and dashes are ignored. Valid 5 minutes, single use. |
 | Recovery code | 160 random bits, 32 Base32 characters shown as 8 groups of 4 (`ABCD-EFGH-…`). Stored only as an Argon2id hash. |
 | Pairing QR code | JSON text: `{"v":1,"addr":"<host:port>","fpr":"<64 hex>","code":"<pairing code>","exp":<unix seconds>}` |
+| Recovery sheet QR code | Made by the app, not the server: `{"v":1,"kind":"recovery","addr":"<host:port>","fpr":"<64 hex>","code":"ABCD-EFGH-…"}`. `addr` is a hint (the NAS's address can change); `fpr` is what the new phone pins. The sheet also prints the code and the fingerprint as text. |
 
 ## Errors
 `{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `bad_range`, `not_paired`, `offset_mismatch`, `upload_busy`, `incomplete`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
