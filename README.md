@@ -2,7 +2,7 @@
 
 > **Your camera roll, on your own network.** Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
 
-**Status:** 🟡 Building the server. The server core (M1), uploads (M2) and library, delete and Trash (M3) work and are tested; phone apps come after the server. To build and run it, see [`server/README.md`](server/README.md). All documentation is in [`docs/`](docs/README.md), starting with the spec in [`docs/DESIGN.md`](docs/DESIGN.md).
+**Status:** 🟡 Building the server. The server is feature-complete (M1–M5): pairing, uploads, library, delete and Trash, phone approvals and recovery, the admin page, and adapters for Synology, QNAP, TrueNAS and Unraid (beta). The phone apps are next. To build and run it, see [`server/README.md`](server/README.md). All documentation is in [`docs/`](docs/README.md), starting with the spec in [`docs/DESIGN.md`](docs/DESIGN.md).
 **License:** MPL-2.0
 
 ---
@@ -81,8 +81,8 @@ The server comes first. The phone apps start only once the server is complete an
 - [x] **M1** Server core: users, keys, phone CA, TLS 1.3 + mTLS, paired-phone list, admin API pairing, adapter interface + conformance suite, `generic` adapter
 - [x] **M2** Uploads: resumable, per-user SHA-256 de-duplication, originals preserved, thumbnails
 - [x] **M3** Library and safety: browse, download, approval signatures, delete to trash, restore, purge
-- [ ] **M4** Phone management and recovery: approve new phones, revoke, recovery sheets, lockouts, admin web page with pairing QR image
-- [ ] **M5** NAS adapters: Synology, QNAP, TrueNAS, Unraid
+- [x] **M4** Phone management and recovery: approve new phones, revoke, recovery sheets, lockouts, admin web page with pairing QR image
+- [x] **M5** NAS adapters: Synology, QNAP, TrueNAS, Unraid (beta until each passes the conformance suite on real hardware)
 
 **Phone apps** (after the server)
 - [ ] **M6** Shared Kotlin Multiplatform module: protocol client, sync engine, recovery-sheet format

@@ -18,7 +18,7 @@ lanroll/
 │   │   ├── lanroll-adapter-api/ the NasAdapter trait + conformance test suite
 │   │   └── lanroll-testkit/     test-only: simulated phone and pinned TLS client
 │   └── adapters/
-│       ├── generic/             any Linux: Docker or systemd (fallback, ships first); package/ has Dockerfile, compose file, systemd unit
+│       ├── generic/             any Linux: Docker or systemd (fallback); also `kit`, the helpers all adapters share; package/ has Dockerfile, compose file, systemd unit
 │       ├── synology/            DSM package (.spk)
 │       ├── qnap/                QTS/QuTS package (.qpkg)
 │       ├── truenas/             TrueNAS app

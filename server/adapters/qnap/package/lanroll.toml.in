@@ -1,0 +1,15 @@
+# Lanroll on QNAP. Edit lan_subnets, phone_address and the admin password hash,
+# then restart Lanroll in App Center.
+
+# A hidden folder on the data volume: never a shared folder. Don't move it into one.
+store = "@STORE@"
+phone_listen = "0.0.0.0:8443"
+admin_listen = "0.0.0.0:8444"
+phone_address = "REPLACE-WITH-NAS-IP:8443"
+adapter = "qnap"
+
+[qnap]
+lan_subnets = ["192.168.1.0/24"]
+admin_user = "admin"
+# <install path>/bin/lanroll-server hash-password
+admin_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE$ME"

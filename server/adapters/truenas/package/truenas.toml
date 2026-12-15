@@ -1,0 +1,17 @@
+# Lanroll on TrueNAS. The app sees the dataset /mnt/tank/apps/lanroll as /data.
+store = "/data/store"
+phone_listen = "0.0.0.0:8443"
+admin_listen = "0.0.0.0:8444"
+phone_address = "REPLACE-WITH-NAS-IP:8443"
+adapter = "truenas"
+
+[truenas]
+lan_subnets = ["192.168.1.0/24"]
+shares_snapshot = "/data/shares.json"
+admin_user = "admin"
+# docker run --rm -i ghcr.io/jayskarnam/lanroll hash-password
+admin_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE$ME"
+
+[truenas.path_map]
+container = "/data"
+host = "/mnt/tank/apps/lanroll"
