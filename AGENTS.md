@@ -16,6 +16,7 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | `docs/NAS_ADAPTERS.md` | Adapter trait, rules, conformance suite | Before touching `server/adapters/` |
 | `docs/MOBILE.md` | Keys, TLS and background sync on iOS/Android | Before touching `app/` |
 | `docs/adr/` | Why each major decision was made | Before proposing to change one |
+| `docs/TESTING.md` | Test levels, required security tests, 95% coverage rule | Before writing or changing any code |
 | `CONTRIBUTING.md` | PR rules | Before opening a PR |
 | `SECURITY.md` | How to report a vulnerability | — |
 | `server/` *(not created yet)* | Rust workspace for the NAS service | — |
@@ -23,7 +24,7 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 
 **Stack:** Rust server (rustls, tokio, axum, RustCrypto), native Swift and Kotlin apps with shared Kotlin Multiplatform logic, one adapter crate per NAS brand. Don't switch languages or frameworks without a new ADR.
 
-**Current phase: design done, M1 next.** Create code in the layout from `docs/ARCHITECTURE.md`. The remaining open decisions (multi-user, WireGuard, thumbnails) need the maintainer: ask, don't guess.
+**Current phase: building the server (M1–M5).** The phone apps (M6–M8) start only after the server is done. Create code in the layout from `docs/ARCHITECTURE.md`. Anything not decided in `docs/DESIGN.md` or `docs/adr/` needs the maintainer: ask, don't guess.
 
 ## 3. Security rules (MUST / MUST NOT)
 These come from the threat model. Breaking any of them is a bug, even if the tests pass.
@@ -41,6 +42,8 @@ These come from the threat model. Breaking any of them is a bug, even if the tes
 11. **MUST** require a valid approval-key signature (single-use nonce, ≤60 s old) for delete, purge, approving a phone and revoking a phone. See `docs/PROTOCOL.md`.
 12. **MUST NOT** put NAS-brand-specific code in the core server crates. It goes in an adapter, and every adapter **MUST** pass the conformance suite. Adapters are compiled in, never loaded at runtime.
 13. **MUST** use `#![forbid(unsafe_code)]` in Lanroll's Rust crates, and **MUST NOT** add a dependency that touches crypto, TLS or untrusted-input parsing without maintainer review.
+14. **MUST** scope every authenticated request to the calling phone's user. Another user's IDs behave like missing IDs. De-duplication is per user.
+15. **MUST NOT** decode, resize or inspect image or video content on the server (ADR-0008). Thumbnails are opaque bytes checked only for size and JPEG header.
 
 When a request conflicts with these rules, stop and explain the conflict instead of working around it.
 
@@ -50,6 +53,7 @@ When a request conflicts with these rules, stop and explain the conflict instead
 - Update `docs/DESIGN.md` in the same PR when behavior changes, and `docs/PROTOCOL.md` when the API changes. The docs are the spec.
 - A change to a decision recorded in `docs/adr/` needs a new ADR, not an edit to the old one.
 - Rust: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` must pass.
+- **Line coverage MUST stay at 95% or higher** (`cargo llvm-cov --workspace --fail-under-lines 95`) and must not drop in any PR. Every required security test in `docs/TESTING.md` must exist.
 - Prefer the platform's own security APIs over third-party wrappers.
 - Write commit messages in the imperative mood ("Add pairing endpoint").
 

@@ -21,6 +21,7 @@ Thanks for helping. Lanroll protects people's private photos, so a few rules mat
 - Behavior changes update `docs/DESIGN.md` (and `PROTOCOL.md` if the API changes) in the same PR.
 - Changes to pairing, recovery, TLS, approval signatures or delete need **negative tests**: an unpaired client, a revoked client, a wrong NAS key, a reused or expired secret, too many attempts, a missing or invalid approval signature.
 - Server code: `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test` must pass. No `unsafe`.
+- **Coverage must stay at 95% or higher and must not drop.** See [`docs/TESTING.md`](docs/TESTING.md).
 - Commit messages in the imperative mood ("Add pairing endpoint").
 
 ## Security rules

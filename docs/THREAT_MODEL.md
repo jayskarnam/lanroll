@@ -14,11 +14,13 @@
 | A5 | Someone who **finds the recovery sheet** | A printout left lying around | Only works from the home network; rate limits; single use; every paired phone is notified |
 | A6 | A buggy or malicious client causing mass deletion | An app bug, a stolen unlocked phone | Every delete and purge needs an approval-key signature (Face ID / fingerprint); delete goes to trash; 30-day retention |
 | A8 | A careless or malicious NAS adapter | A contributed adapter that leaves the store on a file share or runs as root | Adapters can only answer the questions in the adapter interface; required conformance suite (share check, permissions, admin login); review of every adapter PR; no runtime-loaded plugins |
+| A10 | Another person using the same NAS | A housemate with their own paired phone | Every request is scoped to the caller's user; other users' IDs look like missing IDs; per-user de-duplication; per-user approvals and recovery |
+| A11 | A malicious image or video file | A crafted HEIC sent to exploit a decoder | The NAS never decodes media; thumbnails are opaque bytes made on the phone ([ADR-0008](adr/0008-phone-made-thumbnails.md)) |
 | A9 | Replay of a captured approval | Re-sending an earlier signed delete | Single-use nonces that expire after 60 seconds; signature covers method, path and body hash |
 | A7 | Someone guessing pairing or recovery secrets | Brute force | 128-bit secrets; rate limits; pairing codes expire after 5 minutes |
 
 ## Out of scope
-- Root or admin access to the NAS (they can read the disk directly; use the NAS's disk encryption as defense in depth).
+- Root access to the NAS (they can read the disk directly; the admin *page* has no way to view photos, but the NAS root user can; use the NAS's disk encryption as defense in depth).
 - A thief holding an **unlocked** phone in the owner's active session who also gets past the app lock: they can view photos, but can't delete or change access without Face ID / fingerprint (see [ADR-0005](adr/0005-two-device-keys.md)).
 - Weaknesses in the phone OS or the security chip.
 - Physically stealing the NAS (use encryption at rest on the NAS).

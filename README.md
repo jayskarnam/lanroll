@@ -30,6 +30,7 @@ See [How this compares](#how-this-compares) below.
 | 🧬 **Keeps originals** | HEIC, RAW, Live Photos and full-quality video are stored unchanged. Duplicates are skipped by SHA-256 hash. |
 | 🗄️ **Any NAS** | NAS support comes from plug-in adapters. A generic one works on any Linux NAS that runs Docker, and anyone can add an adapter for their brand. |
 | 📱 **iPhone and Android** | Native apps for both. |
+| 👨‍👩‍👧 **Whole household** | Several people can share one NAS. Each has a private library, their own phones and their own recovery sheet. |
 
 ## Architecture
 
@@ -73,24 +74,29 @@ Photos taken since the phone last synced at home exist only on that phone, so th
 
 ## Roadmap
 
+The server comes first. The phone apps start only once the server is complete and tested. Every milestone keeps test coverage at **95% or higher** ([`docs/TESTING.md`](docs/TESTING.md)).
+
+**Server**
 - [x] **M0** Design and documentation
-- [ ] **M1** Server core in Rust: keys, phone CA, list of paired phones, admin-page pairing, adapter interface + conformance suite, `generic` adapter
-- [ ] **M2** Upload pipeline (resumable uploads, SHA-256 de-duplication, originals preserved) and the shared Kotlin Multiplatform client
-- [ ] **M3** iPhone and Android apps: pairing, automatic sync on arriving home
-- [ ] **M4** Browse, download, restore, delete (approval signatures, trash)
-- [ ] **M5** Approving new phones from a paired phone, recovery sheet, revoking phones
-- [ ] **M6** NAS adapters: Synology, QNAP, TrueNAS, Unraid
-- [ ] **M7** Security review and adversarial tests
+- [ ] **M1** Server core: users, keys, phone CA, TLS 1.3 + mTLS, paired-phone list, admin pairing, adapter interface + conformance suite, `generic` adapter
+- [ ] **M2** Uploads: resumable, per-user SHA-256 de-duplication, originals preserved, thumbnails
+- [ ] **M3** Library and safety: browse, download, approval signatures, delete to trash, restore, purge
+- [ ] **M4** Phone management and recovery: approve new phones, revoke, recovery sheets, lockouts
+- [ ] **M5** NAS adapters: Synology, QNAP, TrueNAS, Unraid
+
+**Phone apps** (after the server)
+- [ ] **M6** Shared Kotlin Multiplatform module: protocol client, sync engine, recovery-sheet format
+- [ ] **M7** iPhone app
+- [ ] **M8** Android app
+
+**Release**
+- [ ] **M9** Security review and adversarial testing
 
 ## Open decisions
 
-Decided so far: Rust server, native iPhone + Android apps, every NAS through adapters, MPL-2.0. The reasons are in [`docs/adr/`](docs/adr/README.md).
+Decided: Rust server, native iPhone + Android apps, every NAS through adapters, MPL-2.0, two keys per phone, several users per NAS, home network only, thumbnails made on the phone. The reasons are in [`docs/adr/`](docs/adr/README.md).
 
-Still open (tracked in [`docs/DESIGN.md#open-decisions`](docs/DESIGN.md#open-decisions)):
-
-- Single user vs. several users with separate libraries
-- Strictly home-only vs. optional WireGuard access when away
-- Where thumbnails are made (NAS or phone)
+Still open: sharing albums between users (deferred).
 
 ## How this compares
 

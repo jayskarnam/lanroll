@@ -9,6 +9,9 @@ Each file records one design decision: the context, what was decided, why, and w
 | [0003](0003-nas-adapter-modules.md) | NAS support through adapter modules | Accepted |
 | [0004](0004-mpl-license.md) | License under MPL-2.0 | Accepted |
 | [0005](0005-two-device-keys.md) | Two hardware keys per phone (connection + approval) | Accepted |
+| [0006](0006-multi-user.md) | Several people per NAS, each with a private library | Accepted |
+| [0007](0007-home-network-only.md) | Home network only, no remote access | Accepted |
+| [0008](0008-phone-made-thumbnails.md) | Phones make thumbnails; the NAS never decodes images | Accepted |
 
 ## Template
 ```markdown

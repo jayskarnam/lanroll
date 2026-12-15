@@ -8,6 +8,7 @@ Related documents:
 - [`NAS_ADAPTERS.md`](NAS_ADAPTERS.md): how support for each NAS brand is plugged in
 - [`MOBILE.md`](MOBILE.md): iPhone and Android app design
 - [`THREAT_MODEL.md`](THREAT_MODEL.md): who we defend against
+- [`TESTING.md`](TESTING.md): test levels, required security tests, 95% coverage rule
 - [`adr/`](adr/): the record of each design decision and why it was made
 
 ## Goals
@@ -16,12 +17,15 @@ Related documents:
 3. Several phones can be paired. A **replacement phone after a loss** gets the full library back.
 4. From the app you can browse, download/restore and delete NAS photos.
 5. Only standard, proven cryptography is used.
-6. **Runs on any NAS.** Brand-specific support lives in separate adapter modules that anyone can contribute.
-7. **iPhone and Android** are both supported from the start.
+6. **Several people can share one NAS**, each with a private library and their own keys.
+7. **Runs on any NAS.** Brand-specific support lives in separate adapter modules that anyone can contribute.
+8. **iPhone and Android** are both supported.
 
 ## Non-goals
 - Gallery features (search, face recognition, albums, sharing). Use Immich or Ente for those.
-- Access from the internet (a possible optional WireGuard mode is listed under open decisions).
+- Access from the internet or any remote access, including WireGuard ([ADR-0007](adr/0007-home-network-only.md)).
+- Decoding images or video on the NAS ([ADR-0008](adr/0008-phone-made-thumbnails.md)).
+- Sharing albums between users (for now).
 - Deleting a photo on the phone also deleting it on the NAS. The NAS is the backup.
 
 ## Decisions so far
@@ -32,6 +36,10 @@ Related documents:
 | NAS support | One adapter module per NAS brand, behind a shared interface, with required conformance tests | [ADR-0003](adr/0003-nas-adapter-modules.md) |
 | License | MPL-2.0 | [ADR-0004](adr/0004-mpl-license.md) |
 | Phone keys | Two hardware keys per phone: a **connection key** and an **approval key** | [ADR-0005](adr/0005-two-device-keys.md) |
+| Users | Several people per NAS; one user per phone; private libraries | [ADR-0006](adr/0006-multi-user.md) |
+| Remote access | None. Home network only | [ADR-0007](adr/0007-home-network-only.md) |
+| Thumbnails | Made on the phone; the NAS stores them as opaque bytes | [ADR-0008](adr/0008-phone-made-thumbnails.md) |
+| Testing | ≥ 95% line coverage, enforced in CI; named security tests | [`TESTING.md`](TESTING.md) |
 
 ## Components
 | Component | Runs on | Job |
@@ -40,15 +48,17 @@ Related documents:
 | NAS adapter | Inside `server` | Everything specific to one NAS brand: detection, storage locations, service account, share checks, admin login, packaging |
 | `app/ios`, `app/android` | Phones | Hardware keys, photo watcher, upload, browse, restore, delete |
 | `app/shared` | Both apps (Kotlin Multiplatform) | Protocol client, sync engine, recovery-sheet format |
-| Admin page | Served by `server`, home network only, behind the NAS's own admin login | Make pairing QR codes, list or revoke phones, clear recovery lockouts |
+| Admin page | Served by `server`, home network only, behind the NAS's own admin login | Add or remove people, make first-pairing QR codes, list or revoke phones, clear recovery lockouts. **Can't view photos.** |
 
 ## Who gets access
 | Who / what | Access |
 |---|---|
-| Paired phone (app) | Upload, browse, download. Deleting, purging, approving new phones and revoking phones also need the approval key (Face ID / fingerprint). |
-| Unpaired phone with a valid pairing QR code, approval from a paired phone, or the recovery sheet | Pairing/recovery endpoints only, then full access once paired |
+| Paired phone (app) | Upload, browse, download **its own user's library only**. Deleting, purging, approving new phones and revoking phones also need the approval key (Face ID / fingerprint). |
+| Unpaired phone with a valid pairing QR code, approval from one of the same user's phones, or that user's recovery sheet | Pairing/recovery endpoints only, then full access once paired |
 | Other devices on the home network | Rejected during the TLS handshake |
 | Internet | Can't reach the server at all |
+| Other users' phones | No access to this user's library, phones or recovery |
+| NAS admin (admin page) | Manage people and phones; no access to photos |
 | NAS file shares | No access (photo store kept out of shares, permissions `0700`; checked by the adapter) |
 
 ## Cryptography
@@ -65,18 +75,26 @@ Related documents:
 
 P-256 is used because it's the only curve the Secure Enclave supports.
 
+## Users
+See [ADR-0006](adr/0006-multi-user.md).
+- Each phone belongs to exactly one user; a user can have several phones.
+- Each user has a private library, their own list of phones and their own recovery sheet.
+- The admin adds a person on the admin page, which makes that person's first-pairing QR code.
+- Removing a person revokes all their phones. Their library stays until the admin deletes it separately, with a confirmation.
+- Duplicate detection is per user and never reveals anything about other users' files.
+
 ## Pairing a phone
 Each way gives the phone **fresh** hardware keys. Keys never move between phones. Exact messages are in [`PROTOCOL.md`](PROTOCOL.md).
 
 ### A. QR code from the admin page (first phone, or last resort)
-1. The owner signs in to the admin page with the NAS's own admin login (provided by the adapter) and clicks "Pair phone".
-2. The page shows a QR code: `{nas_addr, nas_fpr, pairing_secret, expiry}`.
+1. The owner signs in to the admin page with the NAS's own admin login (provided by the adapter), picks or adds a person, and clicks "Pair phone".
+2. The page shows a QR code: `{nas_addr, nas_fpr, pairing_secret, expiry}`. The secret is tied to that person.
 3. The app scans it, pins `nas_fpr`, makes both keys and calls `POST /v1/pair`.
-4. The server checks the secret (constant time, single use, not expired), adds the phone to the paired list and returns a client certificate for its connection key.
+4. The server checks the secret (constant time, single use, not expired), adds the phone to that person's paired list and returns a client certificate for its connection key. If it's the person's first phone, it also returns their recovery sheet.
 
 ### B. Approval from a paired phone
 1. The new phone calls `POST /v1/pair/request` and shows a 6-digit code.
-2. The paired phone shows the waiting request with the same code. The user checks the codes match and approves. The approval is signed with the approval key, so it needs Face ID / fingerprint.
+2. One of **the same user's** paired phones shows the waiting request with the same code. The user checks the codes match and approves. The approval is signed with the approval key, so it needs Face ID / fingerprint.
 3. The new phone collects its certificate with `GET /v1/pair/status`.
 
 ### C. Recovery sheet (lost phone)
@@ -89,7 +107,7 @@ Flow (must be on the home network):
 2. `POST /v1/recover`.
 3. The server checks the secret and then:
    - pairs the new phone,
-   - **revokes the other phones** the user picks (all of them by default),
+   - **revokes that user's other phones** the user picks (all of them by default); other users are never affected,
    - notifies any phones still paired and writes an audit log entry,
    - cancels the old secret and returns a **new recovery sheet** for the user to print or save.
 4. The app offers **"Restore all to this phone"**: download the library, or chosen albums or date ranges, into the camera roll, skipping files already there by SHA-256.
@@ -97,6 +115,9 @@ Flow (must be on the home network):
 Abuse limits: 5 attempts per hour per source, then a lockout that only the admin page can clear. Only accepted from home-network addresses.
 
 If the sheet is lost too, use way A.
+
+## Thumbnails
+See [ADR-0008](adr/0008-phone-made-thumbnails.md). The phone makes small (≈256 px) and medium (≈1024 px) JPEG thumbnails and uploads them. The server stores them as opaque bytes after checking only the size (≤ 512 KB) and the JPEG header bytes. It never decodes images or video. A missing thumbnail is regenerated by the app from the original.
 
 ## Endpoints without client authentication
 Only these accept TLS connections without a client certificate: `POST /v1/pair`, `POST /v1/pair/request`, `GET /v1/pair/status`, `POST /v1/recover`. Everything else needs mTLS with a certificate whose key is on the paired list.
@@ -122,6 +143,7 @@ Brand-specific behavior lives only in adapters. The core server must not contain
 - [x] Server language: Rust ([ADR-0001](adr/0001-rust-server.md))
 - [x] Mobile platforms: iOS and Android ([ADR-0002](adr/0002-native-apps-with-kmp.md))
 - [x] Supported NAS platforms: all, through adapters ([ADR-0003](adr/0003-nas-adapter-modules.md))
-- [ ] Single user vs. multiple users with separate libraries
-- [ ] Optional WireGuard mode for syncing away from home
-- [ ] Thumbnails: generated on the NAS, or on the phone at upload time
+- [x] Users: several per NAS, private libraries ([ADR-0006](adr/0006-multi-user.md))
+- [x] Remote access: none ([ADR-0007](adr/0007-home-network-only.md))
+- [x] Thumbnails: made on the phone ([ADR-0008](adr/0008-phone-made-thumbnails.md))
+- [ ] Sharing albums between users (deferred)

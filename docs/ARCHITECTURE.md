@@ -74,12 +74,16 @@ Prefer well-maintained crates from the RustCrypto, rustls and tokio ecosystems. 
 ### Data on the NAS
 | What | Where | Notes |
 |---|---|---|
-| Photos and videos | `<store>/objects/<sha256-prefix>/<sha256>` | Content-addressed, written once |
-| Trash | `<store>/trash/` | Purged after 30 days |
-| Database | `<store>/lanroll.db` | Paired phones, asset list, trash, audit log, recovery hash |
+| Photos and videos | `<store>/users/<user-id>/objects/<sha256-prefix>/<sha256>` | Content-addressed per user, written once |
+| Thumbnails | `<store>/users/<user-id>/thumbs/<asset-id>-<size>.jpg` | Opaque bytes from the phone |
+| Trash | `<store>/users/<user-id>/trash/` | Purged after 30 days |
+| Database | `<store>/lanroll.db` | Users, paired phones, asset list, trash, audit log, recovery hashes |
 | NAS key + phone CA key | `<store>/keys/` | `0600`, service account only |
 
 `<store>` is the folder picked at setup from the adapter's `storage_candidates()`, secured by `secure_store()` and checked by `verify_not_shared()` at every start.
+
+## Testing
+See [`TESTING.md`](TESTING.md). Line coverage must stay at 95% or higher.
 
 ## Phone apps
 See [`MOBILE.md`](MOBILE.md).

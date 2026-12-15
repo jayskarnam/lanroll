@@ -39,6 +39,12 @@ Opening the app's photo browser also asks for Face ID / fingerprint (an app lock
 
 Before uploading, the app always confirms the NAS by a successful TLS handshake against the pinned fingerprint. The Wi-Fi name alone is never trusted.
 
+## Thumbnails
+The app makes small (≈256 px) and medium (≈1024 px) JPEG thumbnails with the OS's own APIs (`PHImageManager` / `ImageDecoder`, video frame extraction) and uploads them with each item. If the server returns `404` for a thumbnail, the app downloads the original, regenerates it and uploads it. See [ADR-0008](adr/0008-phone-made-thumbnails.md).
+
+## Users
+Each phone belongs to one user. The app shows only that user's library. The first phone paired for a person receives that person's recovery sheet.
+
 ## What the apps must never do
 - Export, copy or back up a private key.
 - Trust any server certificate other than the pinned one.
