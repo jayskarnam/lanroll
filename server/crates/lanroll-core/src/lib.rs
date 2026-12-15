@@ -14,6 +14,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 pub mod approvals;
 pub mod clock;
 pub mod library;
+pub mod phones;
 mod schema;
 pub mod secret;
 
@@ -65,6 +66,12 @@ pub enum CoreError {
     /// The approval nonce is older than 60 seconds.
     #[error("the approval nonce has expired")]
     NonceExpired,
+    /// Too many attempts; try again later.
+    #[error("too many attempts")]
+    RateLimited,
+    /// Recovery is locked for this address until the admin clears it.
+    #[error("recovery is locked; ask the NAS admin to clear it")]
+    LockedOut,
     /// Photo storage isn't configured (a programming error in the server set-up).
     #[error("photo storage is not configured")]
     NoStorage,
@@ -365,8 +372,6 @@ impl Core {
         validate_p256_spki(&request.approval_spki)?;
         let hash = secret::sha256(secret::normalise_code(code).as_bytes()).to_vec();
         let now = self.clock.now();
-        let fingerprint = Fingerprint::of_spki(&request.connection_spki);
-
         let mut db = self.db()?;
         let tx = db.transaction()?;
         let row: Option<(String, i64, Option<i64>)> = tx
@@ -382,6 +387,28 @@ impl Core {
                 return Err(CoreError::SecretInvalid);
             }
         };
+        tx.execute("UPDATE pairing_codes SET used_at = ?2 WHERE hash = ?1", params![hash, now])?;
+
+        let (device, cert) = self.insert_device(&tx, &user_id, name, request, now)?;
+        let has_recovery: bool =
+            tx.query_row("SELECT recovery_hash IS NOT NULL FROM users WHERE id = ?1", [&user_id], |r| r.get(0))?;
+        let recovery_sheet = if has_recovery { None } else { Some(self.new_recovery_sheet(&tx, &user_id)?) };
+        Self::audit(&tx, now, Some(&user_id), "device_paired", &device.id)?;
+        tx.commit()?;
+        Ok(PairOutcome { device, client_cert_der: cert, recovery_sheet })
+    }
+
+    /// Adds a phone for `user_id` inside a transaction and signs its certificate.
+    /// The caller has already validated the name and keys.
+    fn insert_device(
+        &self,
+        tx: &Connection,
+        user_id: &str,
+        name: String,
+        request: PairRequest,
+        now: i64,
+    ) -> Result<(Device, Vec<u8>), CoreError> {
+        let fingerprint = Fingerprint::of_spki(&request.connection_spki);
         let taken: bool =
             tx.query_row("SELECT EXISTS(SELECT 1 FROM devices WHERE conn_fpr = ?1)", [fingerprint.0.to_vec()], |r| {
                 r.get(0)
@@ -389,10 +416,8 @@ impl Core {
         if taken {
             return Err(CoreError::AlreadyPaired);
         }
-        tx.execute("UPDATE pairing_codes SET used_at = ?2 WHERE hash = ?1", params![hash, now])?;
-
         let device_id = secret::new_id("d")?;
-        let cert = self.ca.issue(&request.connection_spki, &device_id)?;
+        let cert = self.ca.issue(&request.connection_spki, &device_id)?.to_vec();
         tx.execute(
             "INSERT INTO devices (id, user_id, name, created_at, conn_fpr, conn_spki, approval_spki, cert_der)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -404,26 +429,12 @@ impl Core {
                 fingerprint.0.to_vec(),
                 request.connection_spki,
                 request.approval_spki,
-                cert.to_vec()
+                cert
             ],
         )?;
-
-        let has_recovery: bool =
-            tx.query_row("SELECT recovery_hash IS NOT NULL FROM users WHERE id = ?1", [&user_id], |r| r.get(0))?;
-        let recovery_sheet = if has_recovery {
-            None
-        } else {
-            let code = secret::new_recovery_code()?;
-            let phc = secret::argon2_hash(&secret::normalise_code(code.expose()))?;
-            tx.execute("UPDATE users SET recovery_hash = ?2 WHERE id = ?1", params![user_id, phc])?;
-            Some(RecoverySheet { nas_fingerprint: self.nas_fingerprint.to_hex(), code })
-        };
-        Self::audit(&tx, now, Some(&user_id), "device_paired", &device_id)?;
-        tx.commit()?;
-
         let device = Device {
             id: device_id,
-            user_id,
+            user_id: user_id.to_string(),
             name,
             created_at: now,
             last_seen: None,
@@ -431,7 +442,15 @@ impl Core {
             connection_fingerprint: fingerprint,
             approval_spki: request.approval_spki,
         };
-        Ok(PairOutcome { device, client_cert_der: cert.to_vec(), recovery_sheet })
+        Ok((device, cert))
+    }
+
+    /// Makes a new recovery code for `user_id`, replacing any old one.
+    fn new_recovery_sheet(&self, tx: &Connection, user_id: &str) -> Result<RecoverySheet, CoreError> {
+        let code = secret::new_recovery_code()?;
+        let phc = secret::argon2_hash(&secret::normalise_code(code.expose()))?;
+        tx.execute("UPDATE users SET recovery_hash = ?2 WHERE id = ?1", params![user_id, phc])?;
+        Ok(RecoverySheet { nas_fingerprint: self.nas_fingerprint.to_hex(), code })
     }
 
     // ----- devices -------------------------------------------------------------

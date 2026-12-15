@@ -14,6 +14,7 @@ base64 = { workspace = true }
 lanroll-adapter-api = { workspace = true }
 lanroll-api = { workspace = true }
 lanroll-core = { workspace = true }
+qrcode = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

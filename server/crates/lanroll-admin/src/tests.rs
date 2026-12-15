@@ -182,3 +182,60 @@ async fn requests_without_connection_info_are_refused() -> TestResult {
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
     Ok(())
 }
+
+#[tokio::test]
+async fn pairing_code_includes_a_qr_image() -> TestResult {
+    let e = env()?;
+    let ok = basic("admin", "pw");
+    let user = e.core.create_user("Ana")?;
+    let (s, code) = call(&e, "POST", &format!("/admin/v1/users/{}/pairing-code", user.id), Some(&ok), None).await?;
+    assert_eq!(s, StatusCode::OK);
+    let svg = code["qr_svg"].as_str().ok_or("no svg")?;
+    assert!(svg.contains("<svg") && svg.contains("#14161A"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn admin_sees_and_clears_recovery_lockouts() -> TestResult {
+    let e = env()?;
+    let ok = basic("admin", "pw");
+    let (s, list) = call(&e, "GET", "/admin/v1/lockouts", Some(&ok), None).await?;
+    assert_eq!((s, list.as_array().map(Vec::len)), (StatusCode::OK, Some(0)));
+    for _ in 0..=lanroll_core::phones::RECOVERY_ATTEMPTS_PER_HOUR {
+        let _ = e.core.recovery_check("192.168.1.66", "WRONG");
+    }
+    let (_, list) = call(&e, "GET", "/admin/v1/lockouts", Some(&ok), None).await?;
+    assert_eq!(list[0]["ip"], "192.168.1.66");
+    assert_eq!(call(&e, "DELETE", "/admin/v1/lockouts", None, None).await?.0, StatusCode::UNAUTHORIZED);
+    let (s, cleared) = call(&e, "DELETE", "/admin/v1/lockouts", Some(&ok), None).await?;
+    assert_eq!((s, cleared["cleared"].as_u64()), (StatusCode::OK, Some(1)));
+    Ok(())
+}
+
+#[tokio::test]
+async fn admin_page_is_served_with_a_strict_policy() -> TestResult {
+    let e = env()?;
+    for (path, kind) in [("/admin", "text/html"), ("/admin/app.js", "text/javascript"), ("/admin/app.css", "text/css")]
+    {
+        let mut req = Request::builder().uri(path).body(Body::empty())?;
+        req.extensions_mut()
+            .insert(PeerInfo { addr: SocketAddr::from(([192, 168, 1, 5], 1)), client_fingerprint: None });
+        let res = e.router.clone().oneshot(req).await?;
+        assert_eq!(res.status(), StatusCode::OK, "{path}");
+        let h = res.headers();
+        assert!(h.get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with(kind)));
+        assert_eq!(h.get("content-security-policy").and_then(|v| v.to_str().ok()), Some(page::CSP));
+        assert_eq!(h.get("x-frame-options").and_then(|v| v.to_str().ok()), Some("DENY"));
+        let body = res.into_body().collect().await?.to_bytes();
+        assert!(!body.is_empty());
+        // The page never puts server data into HTML.
+        if path.ends_with(".js") {
+            assert!(!String::from_utf8_lossy(&body).contains("innerHTML"));
+        }
+    }
+    let mut req = Request::builder().uri("/").body(Body::empty())?;
+    req.extensions_mut().insert(PeerInfo { addr: SocketAddr::from(([192, 168, 1, 5], 1)), client_fingerprint: None });
+    let res = e.router.clone().oneshot(req).await?;
+    assert!(res.status().is_redirection());
+    Ok(())
+}

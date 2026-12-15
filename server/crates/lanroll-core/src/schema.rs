@@ -83,6 +83,31 @@ CREATE TABLE purged (
 CREATE INDEX assets_trash ON assets(user_id, trashed_at);
 ";
 
+const V4: &str = "
+CREATE TABLE pair_requests (
+    id            TEXT PRIMARY KEY,
+    code          TEXT NOT NULL,
+    device_name   TEXT NOT NULL,
+    conn_spki     BLOB NOT NULL,
+    approval_spki BLOB NOT NULL,
+    created_at    INTEGER NOT NULL,
+    expires_at    INTEGER NOT NULL,
+    state         TEXT NOT NULL,
+    device_id     TEXT,
+    user_id       TEXT,
+    cert_der      BLOB
+);
+CREATE TABLE recovery_attempts (
+    ip TEXT NOT NULL,
+    at INTEGER NOT NULL
+);
+CREATE INDEX recovery_attempts_ip ON recovery_attempts(ip, at);
+CREATE TABLE recovery_lockouts (
+    ip        TEXT PRIMARY KEY,
+    locked_at INTEGER NOT NULL
+);
+";
+
 /// Brings the database up to the latest schema version.
 pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     conn.pragma_update(None, "foreign_keys", true)?;
@@ -99,6 +124,10 @@ pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     if version < 3 {
         conn.execute_batch(V3)?;
         conn.pragma_update(None, "user_version", 3)?;
+    }
+    if version < 4 {
+        conn.execute_batch(V4)?;
+        conn.pragma_update(None, "user_version", 4)?;
     }
     Ok(())
 }
