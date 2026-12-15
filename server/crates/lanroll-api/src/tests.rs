@@ -181,6 +181,14 @@ fn core_errors_map_and_internal_errors_hide_details() {
 }
 
 #[test]
+fn api_errors_display_their_code() {
+    let e = ApiError::not_found();
+    assert_eq!(e.to_string(), "404 not_found: not found");
+    let as_error: &dyn std::error::Error = &e;
+    assert!(as_error.source().is_none());
+}
+
+#[test]
 fn rate_limiter_counts_per_ip_and_clears() {
     let clock = Arc::new(ManualClock::new(0));
     let l = RateLimiter::new(2, 60, clock.clone());

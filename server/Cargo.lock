@@ -729,12 +729,15 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "futures-util",
+ "hex",
  "http-body-util",
  "lanroll-core",
  "lanroll-tls",
  "rcgen",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tower",
  "tracing",
@@ -747,6 +750,7 @@ dependencies = [
  "argon2",
  "aws-lc-rs",
  "data-encoding",
+ "hex",
  "lanroll-tls",
  "rcgen",
  "rusqlite",
@@ -762,6 +766,7 @@ name = "lanroll-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "hex",
  "hyper",
  "hyper-util",
  "ipnet",

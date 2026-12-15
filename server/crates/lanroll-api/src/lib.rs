@@ -72,6 +72,14 @@ impl ApiError {
     }
 }
 
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {}: {}", self.status.as_u16(), self.code, self.message)
+    }
+}
+
+impl std::error::Error for ApiError {}
+
 impl From<CoreError> for ApiError {
     fn from(e: CoreError) -> Self {
         match e {
@@ -80,6 +88,15 @@ impl From<CoreError> for ApiError {
             CoreError::InvalidKey => Self::bad_request("a public key is not a valid P-256 key"),
             CoreError::InvalidName => Self::bad_request("the name is empty, too long or has control characters"),
             CoreError::AlreadyPaired => Self::new(StatusCode::CONFLICT, "already_paired", "this key is already paired"),
+            CoreError::InvalidInput(why) => Self::bad_request(why),
+            CoreError::TooLarge => Self::new(StatusCode::PAYLOAD_TOO_LARGE, "too_large", "over the size limit"),
+            CoreError::HashMismatch => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "hash_mismatch",
+                "the bytes don't match their SHA-256; start again",
+            ),
+            CoreError::Incomplete => Self::new(StatusCode::CONFLICT, "incomplete", "not every byte has arrived yet"),
+            CoreError::BadThumbnail => Self::new(StatusCode::BAD_REQUEST, "bad_thumbnail", "thumbnails must be JPEG"),
             other => Self::internal(&other.to_string()),
         }
     }
@@ -140,6 +157,7 @@ impl RateLimiter {
 pub struct PhoneApi {
     core: Arc<Core>,
     pair_limiter: RateLimiter,
+    busy_uploads: Mutex<std::collections::HashSet<String>>,
 }
 
 /// Pairing attempts allowed per IP per 10 minutes.
@@ -148,7 +166,11 @@ pub const PAIR_ATTEMPTS: usize = 10;
 impl PhoneApi {
     /// Creates the API state.
     pub fn new(core: Arc<Core>, clock: Arc<dyn Clock>) -> Arc<Self> {
-        Arc::new(Self { core, pair_limiter: RateLimiter::new(PAIR_ATTEMPTS, 600, clock) })
+        Arc::new(Self {
+            core,
+            pair_limiter: RateLimiter::new(PAIR_ATTEMPTS, 600, clock),
+            busy_uploads: Mutex::default(),
+        })
     }
 }
 
@@ -157,6 +179,7 @@ pub fn phone_router(api: Arc<PhoneApi>) -> Router {
     Router::new()
         .route("/v1/pair", post(pair))
         .route("/v1/devices", get(list_devices))
+        .merge(uploads::routes())
         .fallback(|| async { ApiError::not_found() })
         .with_state(api)
 }
@@ -263,6 +286,8 @@ async fn list_devices(
             .collect(),
     ))
 }
+
+mod uploads;
 
 #[cfg(test)]
 mod tests;

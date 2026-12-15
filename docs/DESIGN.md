@@ -127,7 +127,8 @@ The admin API runs on its **own port** with the NAS admin login instead of clien
 - Trigger: on the home Wi-Fi **and** a successful TLS handshake with the pinned NAS key.
 - iOS: arriving-home location alerts, `PHPhotoLibraryChangeObserver` and `BGProcessingTask`. Best effort, usually within minutes.
 - Android: `WorkManager` with network constraints, plus a `MediaStore` content observer.
-- Upload: chunked and resumable. The server de-duplicates by SHA-256 and checks the hash before committing. Originals are stored byte for byte (HEIC, RAW, Live Photo pairs, video).
+- Upload: chunked and resumable. The server de-duplicates by SHA-256 **per user** and checks the hash before committing; a mismatch discards the upload. Originals are stored byte for byte (HEIC, RAW, Live Photo pairs, video), content-addressed and written once. Unfinished uploads are discarded after 7 days.
+- Items in the Trash still count as duplicates, so a photo deleted on the NAS isn't uploaded again from a phone that still has it. When the Trash is purged, the server keeps a hash-only record for the same reason (M3).
 
 ## Deleting
 - `DELETE /v1/assets/{id}` needs an approval signature (Face ID / fingerprint on the phone) and moves the file to trash.
