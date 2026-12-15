@@ -155,3 +155,46 @@ fn errors_render() {
         assert!(!e.to_string().is_empty());
     }
 }
+
+#[tokio::test]
+async fn housekeeping_runs_and_stops_on_shutdown() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let config = Config::parse(&config_text(dir.path(), "")?)?;
+    let adapter = config.select_adapter()?;
+    init(&config, adapter.as_ref())?;
+    let app = App::start(config, adapter.as_ref(), Arc::new(lanroll_core::SystemClock))?;
+    let (tx, rx) = tokio::sync::watch::channel(false);
+    let task = tokio::spawn(housekeeping(app.core().clone(), std::time::Duration::from_millis(20), rx));
+    tokio::time::sleep(std::time::Duration::from_millis(70)).await;
+    tx.send(true)?;
+    tokio::time::timeout(std::time::Duration::from_secs(2), task).await??;
+    Ok(())
+}
+
+#[test]
+fn start_up_discards_week_old_unfinished_uploads() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let config = Config::parse(&config_text(dir.path(), "")?)?;
+    let adapter = config.select_adapter()?;
+    init(&config, adapter.as_ref())?;
+    let clock = Arc::new(lanroll_core::clock::ManualClock::new(1_800_000_000));
+    let upload_id = {
+        let app = App::start(config.clone(), adapter.as_ref(), clock.clone())?;
+        let user = app.core().create_user("U")?;
+        let req = lanroll_core::UploadRequest {
+            sha256_hex: "0".repeat(64),
+            size: 10,
+            filename: "x.jpg".into(),
+            taken_at: None,
+            kind: "photo".into(),
+        };
+        match app.core().begin_upload(&user.id, &req)? {
+            lanroll_core::BeginUpload::Started { upload_id, .. } => (user.id, upload_id),
+            other => return Err(format!("unexpected {other:?}").into()),
+        }
+    };
+    clock.advance(lanroll_core::library::UPLOAD_TTL_SECS + 1);
+    let app = App::start(config, adapter.as_ref(), clock)?;
+    assert!(matches!(app.core().upload_state(&upload_id.0, &upload_id.1), Err(CoreError::NotFound)));
+    Ok(())
+}

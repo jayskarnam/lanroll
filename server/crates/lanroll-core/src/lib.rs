@@ -12,10 +12,12 @@ use lanroll_tls::{Fingerprint, PhoneCa, PhoneRegistry, TlsError, validate_p256_s
 use rusqlite::{Connection, OptionalExtension, params};
 
 pub mod clock;
+pub mod library;
 mod schema;
 pub mod secret;
 
 pub use clock::{Clock, SystemClock};
+pub use library::{Asset, AssetKind, BeginUpload, ThumbSize, UploadRequest, UploadState};
 pub use secret::Secret;
 
 /// How long a pairing code stays valid.
@@ -41,6 +43,27 @@ pub enum CoreError {
     /// The same connection key is already paired.
     #[error("this key is already paired")]
     AlreadyPaired,
+    /// A field from the phone is malformed (bad hash, file name or kind).
+    #[error("invalid input: {0}")]
+    InvalidInput(&'static str),
+    /// Over a size limit.
+    #[error("too large")]
+    TooLarge,
+    /// The uploaded bytes don't match the declared SHA-256. Nothing was stored.
+    #[error("the uploaded bytes do not match their SHA-256")]
+    HashMismatch,
+    /// `complete` was called before every byte arrived.
+    #[error("the upload is not complete")]
+    Incomplete,
+    /// A thumbnail that isn't a JPEG.
+    #[error("thumbnails must be JPEG")]
+    BadThumbnail,
+    /// Photo storage isn't configured (a programming error in the server set-up).
+    #[error("photo storage is not configured")]
+    NoStorage,
+    /// File system error.
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
     /// Database failure.
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
@@ -156,6 +179,7 @@ pub struct Core {
     ca: PhoneCa,
     nas_fingerprint: Fingerprint,
     clock: Arc<dyn Clock>,
+    storage: Option<std::path::PathBuf>,
 }
 
 impl std::fmt::Debug for Core {
@@ -222,7 +246,13 @@ impl Core {
         clock: Arc<dyn Clock>,
     ) -> Result<Self, CoreError> {
         schema::migrate(&conn)?;
-        Ok(Self { db: Mutex::new(conn), ca, nas_fingerprint, clock })
+        Ok(Self { db: Mutex::new(conn), ca, nas_fingerprint, clock, storage: None })
+    }
+
+    /// Sets the photo store folder (`<store>`); files go under `<store>/users/`.
+    pub fn with_storage(mut self, store: std::path::PathBuf) -> Self {
+        self.storage = Some(store);
+        self
     }
 
     fn db(&self) -> Result<MutexGuard<'_, Connection>, CoreError> {

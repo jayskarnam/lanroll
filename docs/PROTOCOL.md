@@ -44,10 +44,17 @@ The server checks the signature against the approval key on file for the calling
 ### Uploads (resumable)
 | | Method & path | Notes |
 |---|---|---|
-| | `POST /v1/uploads` | `{sha256, size, filename, taken_at, kind}` → `{upload_id, offset}`, or `{asset_id, duplicate: true}` if already in **this user's** library |
-| | `PATCH /v1/uploads/{upload_id}` | Raw bytes, header `Upload-Offset: <n>` → `{offset}` |
-| | `HEAD /v1/uploads/{upload_id}` | → header `Upload-Offset` (to resume) |
-| | `POST /v1/uploads/{upload_id}/complete` | Server re-hashes; commits if the SHA-256 matches → `{asset_id}` |
+| | `POST /v1/uploads` | `{sha256, size, filename, taken_at?, kind}` → `{upload_id, offset}`, or `{asset_id, duplicate: true}` if the file is already in **this user's** library (Trash included, so a photo deleted on the NAS isn't sent again). Asking again for the same file returns the same `upload_id` and how far it got. |
+| | `PATCH /v1/uploads/{upload_id}` | Raw bytes, header `Upload-Offset: <n>` (must equal what the server has) → `{offset}`. At most 64 MiB per request. |
+| | `HEAD /v1/uploads/{upload_id}` | `204` with `Upload-Offset` (bytes received) and `Upload-Length` (declared size), to resume after a dropped connection |
+| | `POST /v1/uploads/{upload_id}/complete` | The server hashes what it received. Match → `{asset_id}`. Mismatch → `422 hash_mismatch` and everything received is discarded. |
+
+Rules:
+- `sha256`: 64 lowercase hex characters. `size`: 1 byte to 64 GiB. `kind`: `photo` or `video` (a Live Photo is uploaded as one of each). `filename`: 1–255 bytes, no `/`, `\` or control characters; stored for restoring, never logged. `taken_at`: Unix seconds, optional.
+- One request at a time may write an upload; a second gets `409 upload_busy`.
+- If a chunk would go past the declared size, it is refused (`413 too_large`) and that chunk's bytes are dropped.
+- If the connection drops mid-chunk, the bytes that arrived are kept; `HEAD` says where to resume.
+- Unfinished uploads are discarded 7 days after they were started.
 
 ### Library
 | | Method & path | Notes |
@@ -55,7 +62,7 @@ The server checks the signature against the approval key on file for the calling
 | | `GET /v1/assets?cursor=…&limit=…` | Paged list, newest first |
 | | `GET /v1/assets/{id}` | Metadata |
 | | `GET /v1/assets/{id}/original` | Original bytes, supports `Range` |
-| | `PUT /v1/assets/{id}/thumbnail/{size}` | `size` is `s` or `m`; body is JPEG bytes, ≤ 512 KB; the server checks only size and JPEG header |
+| | `PUT /v1/assets/{id}/thumbnail/{size}` | `size` is `s` (≈256 px) or `m` (≈1024 px); body is JPEG bytes, ≤ 512 KiB, starting with `FF D8 FF`; anything else is refused with `bad_thumbnail` or `too_large`. The server never decodes it. Uploading again replaces it. → `204` |
 | | `GET /v1/assets/{id}/thumbnail/{size}` | `image/jpeg` with `nosniff`; `404` if missing (the app then regenerates it) |
 | ✋ | `DELETE /v1/assets/{id}` | Moves to trash |
 
@@ -74,7 +81,7 @@ The server checks the signature against the approval key on file for the calling
 | Pairing QR code | JSON text: `{"v":1,"addr":"<host:port>","fpr":"<64 hex>","code":"<pairing code>","exp":<unix seconds>}` |
 
 ## Errors
-`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `not_paired`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
+`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `not_paired`, `offset_mismatch`, `upload_busy`, `incomplete`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
 
 ## Admin API
 Served on the admin port. Every request needs HTTP Basic auth with the NAS admin login, checked by the adapter. Five wrong sign-ins from one IP within 15 minutes lock that IP out for 15 minutes, even with the right password. There is **no endpoint that returns photos or file names**.

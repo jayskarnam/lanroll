@@ -38,6 +38,7 @@ tracing-subscriber = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
+hex = { workspace = true }
 lanroll-testkit = { workspace = true }
 rcgen = { workspace = true }
 rustls = { workspace = true }

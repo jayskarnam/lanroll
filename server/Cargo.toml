@@ -32,6 +32,7 @@ argon2 = { version = "0.6", features = ["password-hash", "alloc"] }
 axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio", "http1"] }
 base64 = "0.22"
 data-encoding = "2"
+futures-util = { version = "0.3", default-features = false }
 hex = "0.4"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server", "client"] }
