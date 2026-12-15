@@ -173,6 +173,14 @@ class SyncEngineTest {
     }
 
     @Test
+    fun unreadableItemsFailWithoutStoppingTheRun() = runSuspend {
+        media.unreadable += "one"
+        media.unreadable += "read:two"
+        assertEquals(2, engine().sync(listOf(media.item("one"), media.item("two"))).failed)
+        assertTrue(nas.requests.none { it.startsWith("PATCH") })
+    }
+
+    @Test
     fun itemsHideFilenames() {
         assertEquals("LocalItem(one)", media.item("one").toString())
     }

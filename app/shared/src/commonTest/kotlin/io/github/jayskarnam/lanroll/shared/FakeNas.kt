@@ -27,7 +27,7 @@ class FakeNas : Transport {
     override suspend fun send(request: HttpRequest): HttpResponse {
         requests += "${request.method} ${request.path}"
         dropAfter?.let {
-            if (it <= 0) throw TransportException("connection lost")
+            if (it <= 0) return HttpResponse.failed("connection lost")
             dropAfter = it - 1
         }
         intercept?.invoke(request)?.let { return it }
@@ -87,15 +87,18 @@ class FakeNas : Transport {
 class FakeMedia(val files: MutableMap<String, ByteArray>) : MediaSource {
     var thumbnailBytes: ByteArray? = byteArrayOf(-1, -40, -1, 1)
     var hashed = 0
+    val unreadable = mutableSetOf<String>()
 
     fun item(id: String, kind: Kind = Kind.PHOTO) = LocalItem(id, "$id.jpg", files.getValue(id).size.toLong(), 100, kind)
 
-    override suspend fun sha256(item: LocalItem): String {
+    override suspend fun sha256(item: LocalItem): String? {
+        if (item.localId in unreadable) return null
         hashed++
         return fakeHashHex(files.getValue(item.localId))
     }
 
-    override suspend fun read(item: LocalItem, offset: Long, length: Int): ByteArray {
+    override suspend fun read(item: LocalItem, offset: Long, length: Int): ByteArray? {
+        if ("read:" + item.localId in unreadable) return null
         val f = files.getValue(item.localId)
         return f.copyOfRange(offset.toInt(), minOf(f.size, offset.toInt() + length))
     }

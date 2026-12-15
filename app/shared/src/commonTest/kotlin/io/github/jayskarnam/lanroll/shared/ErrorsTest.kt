@@ -23,6 +23,12 @@ class ErrorsTest {
     }
 
     @Test
+    fun networkFailuresBecomeTransportExceptions() = runSuspend {
+        val c = LanrollClient(ScriptedTransport { HttpResponse.failed("no route") }, RecordingSigner(), fakeSha)
+        assertEquals("no route", assertFailsWith<TransportException> { c.devices() }.message)
+    }
+
+    @Test
     fun unreadableErrorsBecomeInternal() {
         val e = LanrollException.from(HttpResponse(502, body = "<html>".encodeToByteArray()))
         assertEquals("internal" to 502, e.code to e.status)

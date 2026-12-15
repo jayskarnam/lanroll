@@ -16,11 +16,11 @@ data class LocalItem(
 
 /** Reads items from the phone's library. Implemented natively. */
 interface MediaSource {
-    /** SHA-256 of the item's original bytes, as 64 lowercase hex characters. */
-    suspend fun sha256(item: LocalItem): String
+    /** SHA-256 of the item's original bytes as 64 lowercase hex characters, or null if it can't be read. */
+    suspend fun sha256(item: LocalItem): String?
 
-    /** Up to [length] bytes from [offset]. Fewer only at the end of the file. */
-    suspend fun read(item: LocalItem, offset: Long, length: Int): ByteArray
+    /** Up to [length] bytes from [offset] (fewer only at the end), or null if it can't be read. */
+    suspend fun read(item: LocalItem, offset: Long, length: Int): ByteArray?
 
     /** A JPEG thumbnail made by the OS, or null if it can't make one. */
     suspend fun thumbnail(item: LocalItem, size: ThumbSize): ByteArray?
@@ -92,6 +92,7 @@ class SyncEngine(
     }
 
     /** Syncs [items] in order. [shouldStop] is checked between chunks. */
+    @Throws(Exception::class)
     suspend fun sync(
         items: List<LocalItem>,
         progress: SyncProgress = SyncProgress { _, _, _, _ -> },
@@ -141,7 +142,7 @@ class SyncEngine(
             return Outcome.NothingToDo
         }
         if (state == null) {
-            state = ItemState.Hashed(source.sha256(item))
+            state = ItemState.Hashed(source.sha256(item) ?: throw FormatException("can't read the item"))
             store.put(item.localId, state)
         }
         val sha = state.sha256
@@ -165,7 +166,7 @@ class SyncEngine(
         var sent = 0L
         while (offset < item.size) {
             val length = minOf(chunkSize.toLong(), item.size - offset).toInt()
-            val bytes = source.read(item, offset, length)
+            val bytes = source.read(item, offset, length) ?: throw FormatException("can't read the item")
             if (bytes.isEmpty()) throw FormatException("file is shorter than expected")
             offset = try {
                 client.appendUpload(uploadId, offset, bytes).also { sent += it - offset }

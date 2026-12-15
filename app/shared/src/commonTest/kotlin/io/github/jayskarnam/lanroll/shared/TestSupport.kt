@@ -21,8 +21,8 @@ fun fakeHashHex(data: ByteArray) = fakeSha.digest(data).toHex()
 /** Signs by prefixing "sig:" so tests can see what was signed. */
 class RecordingSigner(private val cancel: Boolean = false) : ApprovalSigner {
     val signed = mutableListOf<String>()
-    override suspend fun sign(message: ByteArray): ByteArray {
-        if (cancel) throw ApprovalCancelled()
+    override suspend fun sign(message: ByteArray): ByteArray? {
+        if (cancel) return null
         signed += message.decodeToString()
         return "sig".encodeToByteArray()
     }
