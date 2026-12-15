@@ -30,16 +30,22 @@ The server checks the signature against the approval key on file for the calling
 | | Method & path | Body → Response |
 |---|---|---|
 | 🔓 | `POST /v1/pair` | `{pairing_secret, device_name, connection_pubkey, approval_pubkey}` → `{device_id, user_id, client_cert, recovery_sheet?}`. Keys are base64 DER SubjectPublicKeyInfo (P-256); `client_cert` is base64 DER. `recovery_sheet` (`{nas_fingerprint, code}`) only for the person's first phone. Limited to 10 attempts per IP per 10 minutes. |
-| 🔓 | `POST /v1/pair/request` | `{device_name, connection_pubkey, approval_pubkey}` → `{request_id, code}` |
-| 🔓 | `GET /v1/pair/status?request_id=…` | → `{state: "waiting" \| "approved" \| "denied" \| "expired", device_id?, client_cert?}` |
-| ✋ | `POST /v1/pair/approve` | `{request_id, code}` → `204` |
-| 🔓 | `POST /v1/recover` | `{recovery_secret, device_name, connection_pubkey, approval_pubkey, revoke_device_ids}` → `{device_id, client_cert, new_recovery_sheet}` |
+| 🔓 | `POST /v1/pair/request` | `{device_name, connection_pubkey, approval_pubkey}` → `201 {request_id, code}`. `code` is 6 digits; the request lasts 5 minutes. Same rate limit as `/v1/pair`. |
+| 🔓 | `GET /v1/pair/status?request_id=…` | → `{state: "waiting" \| "approved" \| "denied" \| "expired", device_id?, user_id?, client_cert?}`. The certificate is handed out once; later calls see `expired`. |
+| | `GET /v1/pair/requests` | Waiting requests the calling phone may approve: `[{request_id, device_name, code, created_at}]` |
+| ✋ | `POST /v1/pair/approve` | `{request_id, code}` → `{device_id}`. The new phone joins the **approver's** person. A wrong code is `secret_invalid`. |
+| | `POST /v1/pair/deny` | `{request_id}` → `204` |
+| 🔓 | `POST /v1/recover/check` | `{recovery_secret}` → `{user_name, devices: [{id, name, last_seen}]}`, so the app can show whose sheet it is and let the user choose phones to keep. Counts as a recovery attempt. |
+| 🔓 | `POST /v1/recover` | `{recovery_secret, device_name, connection_pubkey, approval_pubkey, keep_device_ids?}` → `{device_id, user_id, client_cert, new_recovery_sheet: {nas_fingerprint, code}, revoked}`. Every phone of that person **not** in `keep_device_ids` (default: none) is revoked. The old sheet stops working. |
+
+Recovery attempts: 5 per hour per IP address; the 6th locks that address out until the admin clears it (`locked_out`, `403`). Recovery is only accepted from home-network addresses.
 
 ### Phones
 | | Method & path | Notes |
 |---|---|---|
 | | `GET /v1/devices` | The calling user's paired phones: `[{id, name, created_at, last_seen, this_device}]` |
 | ✋ | `DELETE /v1/devices/{id}` | Revoke one of the calling user's phones (including itself) → `204` |
+| | `GET /v1/activity?since=…` | The calling user's recent security events (phones added, approved, revoked, recoveries), so every paired phone can warn "a new phone was added": `[{at, event, detail}]`. `detail` holds only IDs and device names. |
 
 ### Uploads (resumable)
 | | Method & path | Notes |
@@ -93,9 +99,14 @@ Served on the admin port. Every request needs HTTP Basic auth with the NAS admin
 | `GET /admin/v1/users` | `[{id, name, created_at, removed}]` |
 | `POST /admin/v1/users` | `{name}` → `201` with the new person |
 | `DELETE /admin/v1/users/{id}` | Removes a person: revokes their phones and cancels their codes; their library is kept |
-| `POST /admin/v1/users/{id}/pairing-code` | → `{user_id, code, expires_at, qr_payload}` |
+| `POST /admin/v1/users/{id}/pairing-code` | → `{user_id, code, expires_at, qr_payload, qr_svg}`. `qr_svg` is the QR code drawn as SVG. |
 | `GET /admin/v1/users/{id}/devices` | That person's paired phones |
 | `DELETE /admin/v1/users/{id}/devices/{device_id}` | Revokes a phone |
 | `GET /admin/v1/audit?limit=…` | Newest audit entries (max 1000); ids and event names only |
+| `GET /admin/v1/lockouts` | Addresses locked out of recovery: `[{ip, locked_at}]` |
+| `DELETE /admin/v1/lockouts` | Clears all recovery lockouts and their attempt counts → `{cleared}` |
+
+### Admin page
+`GET /admin` serves a small static page (`/admin/app.js`, `/admin/app.css`) on the admin port. The files hold no data, so they need no login; the page asks for the NAS admin login and keeps it in memory only, then calls the admin API above. Served with a strict Content-Security-Policy (`default-src 'none'`, own script and styles only, QR as a `data:` image), `X-Frame-Options: DENY`, `nosniff`, `no-referrer` and `no-store`. The page inserts server data with `textContent` only.
 
 Error messages never reveal whether a pairing or recovery secret was "close", and responses for wrong secrets take the same time as for right ones.

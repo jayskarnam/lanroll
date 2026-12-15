@@ -34,7 +34,7 @@ pub const APPROVAL_HEADER: &str = "lanroll-approval";
 pub const NONCE_HEADER: &str = "lanroll-nonce";
 
 /// Checks the approval signature for this exact request (AGENTS.md rule 11).
-fn require_approval(
+pub(crate) fn require_approval(
     api: &PhoneApi,
     device: &Device,
     method: &Method,

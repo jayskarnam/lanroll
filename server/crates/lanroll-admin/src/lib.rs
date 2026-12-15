@@ -58,6 +58,8 @@ pub fn admin_router(api: Arc<AdminApi>) -> Router {
         .route("/admin/v1/users/{id}/devices", get(user_devices))
         .route("/admin/v1/users/{id}/devices/{device_id}", delete(revoke_device))
         .route("/admin/v1/audit", get(audit))
+        .route("/admin/v1/lockouts", get(lockouts).delete(clear_lockouts))
+        .merge(page::routes())
         .fallback(|| async { ApiError::not_found() })
         .with_state(api)
 }
@@ -152,6 +154,18 @@ struct PairingCodeBody {
     expires_at: i64,
     /// The exact text to encode in the QR code the phone scans.
     qr_payload: String,
+    /// The same, drawn as an SVG QR code.
+    qr_svg: String,
+}
+
+fn qr_svg(text: &str) -> Result<String, ApiError> {
+    let code = qrcode::QrCode::new(text.as_bytes()).map_err(|e| ApiError::internal(&e.to_string()))?;
+    Ok(code
+        .render::<qrcode::render::svg::Color<'_>>()
+        .min_dimensions(240, 240)
+        .dark_color(qrcode::render::svg::Color("#14161A"))
+        .light_color(qrcode::render::svg::Color("#FFFFFF"))
+        .build())
 }
 
 async fn pairing_code(
@@ -167,11 +181,13 @@ async fn pairing_code(
         "code": code.secret.expose(),
         "exp": code.expires_at,
     });
+    let qr_payload = qr.to_string();
     Ok(Json(PairingCodeBody {
         user_id: code.user_id,
         code: code.secret.expose().to_string(),
         expires_at: code.expires_at,
-        qr_payload: qr.to_string(),
+        qr_svg: qr_svg(&qr_payload)?,
+        qr_payload,
     }))
 }
 
@@ -234,6 +250,27 @@ async fn audit(
             .collect(),
     ))
 }
+
+#[derive(Serialize)]
+struct LockoutBody {
+    ip: String,
+    locked_at: i64,
+}
+
+async fn lockouts(_: Admin, State(api): State<Arc<AdminApi>>) -> Result<Json<Vec<LockoutBody>>, ApiError> {
+    Ok(Json(api.core.recovery_lockouts()?.into_iter().map(|(ip, locked_at)| LockoutBody { ip, locked_at }).collect()))
+}
+
+#[derive(Serialize)]
+struct ClearedBody {
+    cleared: usize,
+}
+
+async fn clear_lockouts(_: Admin, State(api): State<Arc<AdminApi>>) -> Result<Json<ClearedBody>, ApiError> {
+    Ok(Json(ClearedBody { cleared: api.core.clear_recovery_lockouts()? }))
+}
+
+mod page;
 
 #[cfg(test)]
 mod tests;

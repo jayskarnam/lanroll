@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanroll admin</title>
+<link rel="stylesheet" href="/admin/app.css">
+<script src="/admin/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Lanroll</h1>
+    <span class="tag">NAS admin</span>
+    <button id="signout" class="link" hidden>Sign out</button>
+  </header>
+
+  <section id="signin" class="card">
+    <h2>Sign in</h2>
+    <p class="muted">Use your NAS admin account.</p>
+    <form id="signin-form">
+      <label>Username <input id="user" autocomplete="username" required></label>
+      <label>Password <input id="pass" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="signin-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card">
+      <h2>People</h2>
+      <p class="muted">Each person has a private library, their own phones and their own recovery sheet. This page can't see anyone's photos.</p>
+      <ul id="people" class="list"></ul>
+      <form id="add-form" class="row">
+        <label class="grow">New person <input id="new-name" maxlength="64" required placeholder="Name"></label>
+        <button class="primary" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section id="pairing" class="card" hidden>
+      <h2>Pair a phone for <span id="pair-name"></span></h2>
+      <p class="muted">Open Lanroll on the phone and scan this code. It works once and expires in <strong id="pair-left">5:00</strong>.</p>
+      <div class="qr"><img id="pair-qr" alt="Pairing QR code"></div>
+      <p class="muted">Can't scan? Type this code: <code id="pair-code"></code></p>
+      <button id="pair-done" class="secondary">Done</button>
+    </section>
+
+    <section class="card">
+      <h2>Recovery lockouts</h2>
+      <p class="muted">After 5 wrong recovery codes in an hour, that address is locked until you clear it here.</p>
+      <ul id="lockouts" class="list"></ul>
+      <button id="clear-lockouts" class="secondary">Clear all lockouts</button>
+    </section>
+
+    <section class="card">
+      <h2>Recent activity</h2>
+      <ul id="audit" class="list small"></ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

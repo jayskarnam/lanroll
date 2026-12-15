@@ -97,6 +97,12 @@ impl From<CoreError> for ApiError {
             ),
             CoreError::Incomplete => Self::new(StatusCode::CONFLICT, "incomplete", "not every byte has arrived yet"),
             CoreError::BadThumbnail => Self::new(StatusCode::BAD_REQUEST, "bad_thumbnail", "thumbnails must be JPEG"),
+            CoreError::RateLimited => Self::rate_limited(),
+            CoreError::LockedOut => Self::new(
+                StatusCode::FORBIDDEN,
+                "locked_out",
+                "too many recovery attempts; the NAS admin must clear the lockout",
+            ),
             CoreError::ApprovalInvalid => {
                 Self::new(StatusCode::FORBIDDEN, "approval_invalid", "the approval is not valid")
             }
@@ -187,6 +193,7 @@ pub fn phone_router(api: Arc<PhoneApi>) -> Router {
         .route("/v1/devices", get(list_devices))
         .merge(uploads::routes())
         .merge(library::routes())
+        .merge(phones::routes())
         .fallback(|| async { ApiError::not_found() })
         .with_state(api)
 }
@@ -231,7 +238,7 @@ struct PairResponse {
     recovery_sheet: Option<RecoverySheetBody>,
 }
 
-fn decode_key(field: &str, value: &str) -> Result<Vec<u8>, ApiError> {
+pub(crate) fn decode_key(field: &str, value: &str) -> Result<Vec<u8>, ApiError> {
     B64.decode(value).map_err(|_| ApiError::bad_request(format!("{field} is not valid base64")))
 }
 
@@ -295,6 +302,7 @@ async fn list_devices(
 }
 
 mod library;
+mod phones;
 mod uploads;
 
 #[cfg(test)]

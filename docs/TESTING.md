@@ -39,7 +39,7 @@ Each of these must exist as a named test, and must fail if the protection is rem
 
 **TLS and access**
 - TLS 1.2 client is rejected; plain HTTP is rejected
-- Client with no certificate can reach only the four pairing/recovery endpoints
+- Client with no certificate can reach only the five pairing/recovery endpoints
 - Client certificate not signed by the phone CA is rejected
 - Certificate of a **revoked** phone is rejected, including on an already-open connection
 - Connection from outside the home subnets is rejected
