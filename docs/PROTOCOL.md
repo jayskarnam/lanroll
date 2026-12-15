@@ -5,8 +5,10 @@ The HTTP API between the phone apps and the NAS server. Version 1, under `/v1/`.
 > Status: draft. Field names may change until M1 ships. Behavior is defined in [`DESIGN.md`](DESIGN.md).
 
 ## Transport
-- HTTPS over **TLS 1.3 only**, on one port (default `8443`), home network only.
-- The phone pins the NAS certificate's SHA-256 fingerprint.
+- HTTPS over **TLS 1.3 only**, home network only. The key exchange prefers the post-quantum hybrid **X25519MLKEM768** and falls back to X25519 ([ADR-0009](adr/0009-aws-lc-rs-post-quantum.md)).
+- **Phone port** (default `8443`): this API. **Admin port** (default `8444`): the [admin API](#admin-api), same NAS certificate, no client certificates.
+- The phone pins the **SHA-256 of the NAS certificate's public key** (SubjectPublicKeyInfo), shown as 64 hex characters. Pinning the key rather than the certificate lets the certificate be renewed without re-pairing.
+- Connections from outside the home networks are closed before the TLS handshake. A client certificate from a revoked phone fails the handshake.
 - **Client certificate required** on every endpoint except the four marked 🔓.
 - Every authenticated request acts **only on the calling phone's user**. IDs belonging to another user behave exactly like IDs that don't exist (`404 not_found`).
 
@@ -27,7 +29,7 @@ The server checks the signature against the approval key on file for the calling
 ### Pairing and recovery
 | | Method & path | Body → Response |
 |---|---|---|
-| 🔓 | `POST /v1/pair` | `{pairing_secret, device_name, connection_pubkey, approval_pubkey}` → `{device_id, client_cert, recovery_sheet?}` (`recovery_sheet` only for the first phone) |
+| 🔓 | `POST /v1/pair` | `{pairing_secret, device_name, connection_pubkey, approval_pubkey}` → `{device_id, user_id, client_cert, recovery_sheet?}`. Keys are base64 DER SubjectPublicKeyInfo (P-256); `client_cert` is base64 DER. `recovery_sheet` (`{nas_fingerprint, code}`) only for the person's first phone. Limited to 10 attempts per IP per 10 minutes. |
 | 🔓 | `POST /v1/pair/request` | `{device_name, connection_pubkey, approval_pubkey}` → `{request_id, code}` |
 | 🔓 | `GET /v1/pair/status?request_id=…` | → `{state: "waiting" \| "approved" \| "denied" \| "expired", device_id?, client_cert?}` |
 | ✋ | `POST /v1/pair/approve` | `{request_id, code}` → `204` |
@@ -36,7 +38,7 @@ The server checks the signature against the approval key on file for the calling
 ### Phones
 | | Method & path | Notes |
 |---|---|---|
-| | `GET /v1/devices` | List the calling user's paired phones (name, added, last seen) |
+| | `GET /v1/devices` | The calling user's paired phones: `[{id, name, created_at, last_seen, this_device}]` |
 | ✋ | `DELETE /v1/devices/{id}` | Revoke one of the calling user's phones |
 
 ### Uploads (resumable)
@@ -64,7 +66,27 @@ The server checks the signature against the approval key on file for the calling
 | | `POST /v1/trash/{id}/restore` | Back to the library |
 | ✋ | `POST /v1/trash/purge` | `{ids}` or `{all: true}`; deletes for good |
 
+## Codes and formats
+| What | Format |
+|---|---|
+| Pairing code | 128 random bits, 26 Base32 characters (`A–Z`, `2–7`). Case, spaces and dashes are ignored. Valid 5 minutes, single use. |
+| Recovery code | 160 random bits, 32 Base32 characters shown as 8 groups of 4 (`ABCD-EFGH-…`). Stored only as an Argon2id hash. |
+| Pairing QR code | JSON text: `{"v":1,"addr":"<host:port>","fpr":"<64 hex>","code":"<pairing code>","exp":<unix seconds>}` |
+
 ## Errors
-`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. Codes include `not_paired`, `revoked`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_home_network`, `hash_mismatch`, `not_found`, `too_large`, `bad_thumbnail`.
+`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `not_paired`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
+
+## Admin API
+Served on the admin port. Every request needs HTTP Basic auth with the NAS admin login, checked by the adapter. Five wrong sign-ins from one IP within 15 minutes lock that IP out for 15 minutes, even with the right password. There is **no endpoint that returns photos or file names**.
+
+| Method & path | Notes |
+|---|---|
+| `GET /admin/v1/users` | `[{id, name, created_at, removed}]` |
+| `POST /admin/v1/users` | `{name}` → `201` with the new person |
+| `DELETE /admin/v1/users/{id}` | Removes a person: revokes their phones and cancels their codes; their library is kept |
+| `POST /admin/v1/users/{id}/pairing-code` | → `{user_id, code, expires_at, qr_payload}` |
+| `GET /admin/v1/users/{id}/devices` | That person's paired phones |
+| `DELETE /admin/v1/users/{id}/devices/{device_id}` | Revokes a phone |
+| `GET /admin/v1/audit?limit=…` | Newest audit entries (max 1000); ids and event names only |
 
 Error messages never reveal whether a pairing or recovery secret was "close", and responses for wrong secrets take the same time as for right ones.

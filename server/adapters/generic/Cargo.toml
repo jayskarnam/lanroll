@@ -1,0 +1,21 @@
+[package]
+name = "lanroll-adapter-generic"
+description = "Lanroll NAS adapter for any Linux host (Docker or systemd). The fallback adapter."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+argon2 = { workspace = true }
+ipnet = { workspace = true }
+lanroll-adapter-api = { workspace = true }
+rustix = { workspace = true }
+serde = { workspace = true }
+subtle = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+tempfile = { workspace = true }

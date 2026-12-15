@@ -17,15 +17,17 @@ Lanroll guards private photos, so tests aren't optional. **Every PR must keep li
 Run it locally:
 ```bash
 cd server
-cargo llvm-cov --workspace --fail-under-lines 95
+cargo llvm-cov --workspace --fail-under-lines 95 \
+  --ignore-filename-regex '(crates/lanroll-server/src/main\.rs|/tests/|/tests\.rs)'
 cargo llvm-cov --workspace --html   # report in target/llvm-cov/html
 ```
+If `llvm-tools` can't be installed on your machine, `cargo tarpaulin --workspace --exclude-files 'crates/lanroll-server/src/main.rs' --exclude-files '*/tests/*' --exclude-files '*/tests.rs'` gives the same measurement. Test code itself is not counted.
 
 ## Test levels
 | Level | What | Where |
 |---|---|---|
 | Unit | Single functions and types: secret handling, hashing, nonce checks, path building, rate limiter | `#[cfg(test)]` modules next to the code |
-| Integration | The real server over **real TLS 1.3** in-process, with phone keys and certificates made by the test | `server/crates/*/tests/` |
+| Integration | The real server over **real TLS 1.3** on real sockets, with phone keys and certificates made by `lanroll-testkit` | `server/crates/lanroll-server/tests/` |
 | Security (negative) | Everything that must be **refused** (list below) | `server/crates/lanroll-server/tests/security_*.rs` |
 | Adapter conformance | The shared suite every NAS adapter must pass | `lanroll-adapter-api` (`--features conformance`) |
 | Property | Random inputs for upload resume, ranges, recovery-code parsing | `proptest` |

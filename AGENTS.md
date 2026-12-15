@@ -19,7 +19,7 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | `docs/TESTING.md` | Test levels, required security tests, 95% coverage rule | Before writing or changing any code |
 | `CONTRIBUTING.md` | PR rules | Before opening a PR |
 | `SECURITY.md` | How to report a vulnerability | — |
-| `server/` *(not created yet)* | Rust workspace for the NAS service | — |
+| `server/` | Rust workspace for the NAS service ([`server/README.md`](server/README.md)) | Before building or running the server |
 | `app/` *(not created yet)* | `shared/` (Kotlin Multiplatform), `ios/` (Swift), `android/` (Kotlin) | — |
 
 **Stack:** Rust server (rustls, tokio, axum, RustCrypto), native Swift and Kotlin apps with shared Kotlin Multiplatform logic, one adapter crate per NAS brand. Don't switch languages or frameworks without a new ADR.
@@ -60,7 +60,7 @@ When a request conflicts with these rules, stop and explain the conflict instead
 ## 5. Words used here
 - **Paired phone:** a phone whose public key is on the NAS's list of paired phones.
 - **NAS key:** the NAS server's long-term TLS identity key.
-- **Recovery sheet:** the printable QR code plus written code that holds the NAS key's fingerprint and a single-use 128-bit recovery secret.
+- **Recovery sheet:** the printable QR code plus written code that holds the NAS key's fingerprint and a single-use 160-bit recovery secret.
 - **Home network:** the NAS's local subnet(s). The NAS only accepts connections from these.
 - **Trash:** a holding area for deleted files, purged automatically after 30 days.
 - **Connection key / approval key:** the phone's two hardware keys. The first authenticates TLS connections; the second signs dangerous actions and needs Face ID / fingerprint.

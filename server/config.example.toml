@@ -1,0 +1,32 @@
+# Lanroll server config. Copy to /etc/lanroll/lanroll.toml (or ./config/lanroll.toml for Docker).
+
+# The photo store. Must NOT be on (or inside, or above) an SMB/NFS/WebDAV share.
+store = "/srv/lanroll"
+
+# Ports. Phones use the first; the admin page uses the second.
+phone_listen = "0.0.0.0:8443"
+admin_listen = "0.0.0.0:8444"
+
+# The address phones should connect to. It goes into pairing QR codes.
+phone_address = "192.168.1.10:8443"
+
+# Uncomment to force an adapter instead of detecting one.
+# adapter = "generic"
+
+[generic]
+# Your home network(s). Connections from anywhere else are dropped.
+lan_subnets = ["192.168.1.0/24"]
+
+# Where you may put the store (shown during setup).
+storage_roots = ["/srv"]
+
+# Share config the adapter checks. Defaults shown.
+# smb_conf = "/etc/samba/smb.conf"
+# nfs_exports = "/etc/exports"
+
+# Folders exposed by anything else (WebDAV, FTP, a web file manager).
+extra_shared_paths = []
+
+# Admin page login. Make the hash with:  lanroll-server hash-password
+admin_user = "admin"
+admin_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE$ME"

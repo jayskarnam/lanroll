@@ -49,7 +49,7 @@ pub trait NasAdapter: Send + Sync {
 5. **Pass the conformance suite** (below) on real hardware or an official VM image of that NAS, and include the test output in the PR.
 
 ## Conformance suite
-`lanroll-adapter-api` ships a test suite every adapter runs with `cargo test -p lanroll-adapter-<name> --features conformance`. It checks that:
+`lanroll-adapter-api::conformance::run(adapter, harness, scratch_dir)` runs every check and returns the failures. Each adapter calls it from a test, with a `Harness` that knows how to create and remove a real share on that NAS (see `adapters/generic/src/tests.rs`). It checks that:
 - `detect()` is true on the target NAS and false on a plain Linux host
 - the store ends up owned by the service account with mode `0700`, and another local user can't read it
 - after creating an SMB share (and NFS where available) over the store folder or a parent, `verify_not_shared()` **fails**
@@ -79,7 +79,7 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 ## Supported NAS
 | NAS | Adapter | Status |
 |---|---|---|
-| Any Linux with Docker or systemd | `generic` | Planned (M1) |
+| Any Linux with Docker or systemd | `generic` | ✅ Available (passes the conformance suite) |
 | Synology DSM 7+ | `synology` | Planned |
 | QNAP QTS / QuTS hero | `qnap` | Planned |
 | TrueNAS SCALE | `truenas` | Planned |
