@@ -16,6 +16,10 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = cli::parse(&args).and_then(|command| match command {
         Command::Serve(path) => serve(&path),
+        Command::Start(path) => {
+            cli::run_sync(&Command::Init(path.clone()), &mut io::empty(), &mut io::stdout())?;
+            serve(&path)
+        }
         other => cli::run_sync(&other, &mut io::stdin().lock() as &mut dyn BufRead, &mut io::stdout()),
     });
     match result {

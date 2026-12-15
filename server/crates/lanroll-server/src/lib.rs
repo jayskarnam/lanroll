@@ -74,6 +74,22 @@ pub struct Config {
     /// Force a specific adapter instead of detecting one.
     #[serde(default)]
     pub adapter: Option<String>,
+    /// Settings for the Synology adapter.
+    #[cfg(feature = "synology")]
+    #[serde(default)]
+    pub synology: Option<lanroll_adapter_synology::SynologyConfig>,
+    /// Settings for the QNAP adapter.
+    #[cfg(feature = "qnap")]
+    #[serde(default)]
+    pub qnap: Option<lanroll_adapter_qnap::QnapConfig>,
+    /// Settings for the TrueNAS adapter.
+    #[cfg(feature = "truenas")]
+    #[serde(default)]
+    pub truenas: Option<lanroll_adapter_truenas::TrueNasConfig>,
+    /// Settings for the Unraid adapter.
+    #[cfg(feature = "unraid")]
+    #[serde(default)]
+    pub unraid: Option<lanroll_adapter_unraid::UnraidConfig>,
     /// Settings for the generic adapter.
     #[cfg(feature = "generic")]
     #[serde(default)]
@@ -95,6 +111,22 @@ impl Config {
     /// Every compiled-in adapter that has config, brand adapters first, `generic` last.
     pub fn adapters(&self) -> Vec<Box<dyn NasAdapter>> {
         let mut out: Vec<Box<dyn NasAdapter>> = Vec::new();
+        #[cfg(feature = "synology")]
+        if let Some(c) = &self.synology {
+            out.push(Box::new(lanroll_adapter_synology::SynologyAdapter::new(c.clone())));
+        }
+        #[cfg(feature = "qnap")]
+        if let Some(c) = &self.qnap {
+            out.push(Box::new(lanroll_adapter_qnap::QnapAdapter::new(c.clone())));
+        }
+        #[cfg(feature = "truenas")]
+        if let Some(c) = &self.truenas {
+            out.push(Box::new(lanroll_adapter_truenas::TrueNasAdapter::new(c.clone())));
+        }
+        #[cfg(feature = "unraid")]
+        if let Some(c) = &self.unraid {
+            out.push(Box::new(lanroll_adapter_unraid::UnraidAdapter::new(c.clone())));
+        }
         #[cfg(feature = "generic")]
         if let Some(g) = &self.generic {
             out.push(Box::new(lanroll_adapter_generic::GenericAdapter::new(g.clone())));

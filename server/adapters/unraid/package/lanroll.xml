@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Community Applications template for Lanroll. -->
+<Container version="2">
+  <Name>lanroll</Name>
+  <Repository>ghcr.io/jayskarnam/lanroll:latest</Repository>
+  <Registry>https://github.com/jayskarnam/lanroll/pkgs/container/lanroll</Registry>
+  <Network>host</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jayskarnam/lanroll/issues</Support>
+  <Project>https://github.com/jayskarnam/lanroll</Project>
+  <Overview>Backs up photos and videos from your paired phones to this server when they come home. Home network only; nothing is exposed to the internet.
+
+Before starting: in Shares, set the appdata share to SMB Export: No and NFS Export: No (or use another share that isn't exported). Lanroll refuses to start if its folder is shared. Edit /mnt/user/appdata/lanroll/config/lanroll.toml (from unraid.toml) first.</Overview>
+  <Category>Backup: Cloud:</Category>
+  <WebUI>https://[IP]:8444/admin</WebUI>
+  <PostArgs>start --config /data/config/lanroll.toml</PostArgs>
+  <ExtraParams>--read-only --cap-drop=ALL --security-opt=no-new-privileges:true --user=10001:10001</ExtraParams>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/lanroll" Mode="rw" Description="Lanroll's private folder: config and photo store. Must not be in an exported share." Type="Path" Display="always" Required="true">/mnt/user/appdata/lanroll</Config>
+  <Config Name="Unraid share settings (read-only)" Target="/boot/config" Default="/boot/config" Mode="ro" Description="Lets Lanroll check that its folder is not shared. Read-only." Type="Path" Display="advanced" Required="true">/boot/config</Config>
+</Container>

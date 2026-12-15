@@ -8,6 +8,10 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Test helpers for adapter crates' own tests. Never enabled in the server.
+testing = []
+
 [dependencies]
 argon2 = { workspace = true }
 ipnet = { workspace = true }

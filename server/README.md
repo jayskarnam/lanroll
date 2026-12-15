@@ -45,7 +45,11 @@ cargo llvm-cov --workspace --fail-under-lines 95 \
    lanroll-server serve --config /etc/lanroll/lanroll.toml
    ```
 
-Docker and systemd files are in [`adapters/generic/package/`](adapters/generic/package/).
+   In a container, `lanroll-server start --config …` does both steps: `init`, then `serve`.
+
+Docker and systemd files are in [`adapters/generic/package/`](adapters/generic/package/). For Synology, QNAP, TrueNAS and Unraid, see the README in each folder under [`adapters/`](adapters/).
+
+The admin page is at `https://<nas>:8444/admin`.
 
 ## Try the admin API
 ```bash
