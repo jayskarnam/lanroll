@@ -1,0 +1,27 @@
+# Lanroll with the generic adapter.
+#
+# 1. Copy config.example.toml to ./config/lanroll.toml and edit it
+#    (store = "/data", your home network, admin password hash).
+# 2. docker compose run --rm lanroll init --config /config/lanroll.toml
+# 3. docker compose up -d
+#
+# Host networking lets the server see real phone addresses, which it needs
+# to refuse anything outside your home network.
+services:
+  lanroll:
+    image: lanroll:latest
+    build:
+      context: ../../..
+      dockerfile: adapters/generic/package/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./config:/config:ro
+      # The photo store. Do NOT put this folder on an SMB/NFS share.
+      - /srv/lanroll:/data
+      # Let the adapter check your share config (read-only).
+      - /etc/samba:/etc/samba:ro
+      - /etc/exports:/etc/exports:ro

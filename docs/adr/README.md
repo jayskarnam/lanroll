@@ -12,6 +12,7 @@ Each file records one design decision: the context, what was decided, why, and w
 | [0006](0006-multi-user.md) | Several people per NAS, each with a private library | Accepted |
 | [0007](0007-home-network-only.md) | Home network only, no remote access | Accepted |
 | [0008](0008-phone-made-thumbnails.md) | Phones make thumbnails; the NAS never decodes images | Accepted |
+| [0009](0009-aws-lc-rs-post-quantum.md) | aws-lc-rs crypto provider with post-quantum key exchange | Accepted |
 
 ## Template
 ```markdown
