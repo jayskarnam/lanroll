@@ -81,6 +81,20 @@ pub fn validate_p256_spki(spki_der: &[u8]) -> Result<(), TlsError> {
     Ok(())
 }
 
+/// Checks an ECDSA P-256 / SHA-256 signature (ASN.1 DER encoded) made by the
+/// key in `spki_der` over `message`. Used for approval signatures.
+pub fn verify_p256_signature(spki_der: &[u8], message: &[u8], signature_der: &[u8]) -> bool {
+    let Ok(spki) = SubjectPublicKeyInfo::from_der(spki_der) else {
+        return false;
+    };
+    if spki.algorithm() != &PKCS_ECDSA_P256_SHA256 {
+        return false;
+    }
+    aws_lc_rs::signature::UnparsedPublicKey::new(&aws_lc_rs::signature::ECDSA_P256_SHA256_ASN1, spki.der_bytes())
+        .verify(message, signature_der)
+        .is_ok()
+}
+
 /// Extracts the DER SubjectPublicKeyInfo from a DER certificate.
 pub fn spki_of_cert(cert_der: &[u8]) -> Option<Vec<u8>> {
     let (_, cert) = x509_parser::parse_x509_certificate(cert_der).ok()?;
@@ -448,6 +462,25 @@ mod tests {
         spki[last] ^= 0x01;
         assert!(matches!(validate_p256_spki(&spki), Err(TlsError::InvalidPublicKey)));
         assert!(spki_of_cert(b"nope").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn p256_signatures_verify_only_for_the_right_key_and_message() -> Result<(), TlsError> {
+        use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
+        let key = phone_key()?;
+        let pkcs8 = key.serialize_der();
+        let signer = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &pkcs8)
+            .map_err(|e| TlsError::Load(e.to_string()))?;
+        let rng = aws_lc_rs::rand::SystemRandom::new();
+        let sig = signer.sign(&rng, b"approve").map_err(|e| TlsError::Load(e.to_string()))?;
+        let spki = key.subject_public_key_info();
+        assert!(verify_p256_signature(&spki, b"approve", sig.as_ref()));
+        assert!(!verify_p256_signature(&spki, b"approve!", sig.as_ref()));
+        assert!(!verify_p256_signature(&phone_key()?.subject_public_key_info(), b"approve", sig.as_ref()));
+        assert!(!verify_p256_signature(b"junk", b"approve", sig.as_ref()));
+        let p384 = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384)?;
+        assert!(!verify_p256_signature(&p384.subject_public_key_info(), b"approve", sig.as_ref()));
         Ok(())
     }
 

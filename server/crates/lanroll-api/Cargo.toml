@@ -17,9 +17,12 @@ lanroll-tls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
+tokio-util = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
+aws-lc-rs = { workspace = true }
+data-encoding = { workspace = true }
 futures-util = { workspace = true }
 hex = { workspace = true }
 tempfile = { workspace = true }

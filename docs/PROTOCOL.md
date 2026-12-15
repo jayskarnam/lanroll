@@ -15,14 +15,14 @@ The HTTP API between the phone apps and the NAS server. Version 1, under `/v1/`.
 ## Approval signatures
 Some requests also need a signature from the phone's **approval key** (Face ID / fingerprint). They're marked ✋.
 
-1. `POST /v1/approval/nonce` → `{ "nonce": "<base64, 32 bytes>", "expires_in": 60 }`
+1. `POST /v1/approval/nonce` → `{ "nonce": "<base64, 32 bytes>", "expires_in": 60 }`. The nonce belongs to the phone that asked for it.
 2. The phone signs this exact text with its approval key (ECDSA P-256, SHA-256):
    ```
    lanroll-approval-v1\n<METHOD>\n<PATH>\n<hex sha256 of body>\n<nonce>
    ```
-3. It sends the request with the header `Lanroll-Approval: <base64 DER signature>` and `Lanroll-Nonce: <nonce>`.
+3. It sends the request with the header `Lanroll-Approval: <base64 DER signature>` and `Lanroll-Nonce: <nonce>`. `<PATH>` is the path plus query string exactly as sent; `<hex sha256 of body>` is of the empty string when there's no body.
 
-The server checks the signature against the approval key on file for the calling phone, uses each nonce once, and rejects nonces older than 60 seconds.
+The server checks the signature against the approval key on file for the calling phone, uses each nonce once (even when the signature is wrong), and rejects nonces older than 60 seconds. Missing headers → `403 approval_required`; wrong signature, wrong phone, other request or reused nonce → `403 approval_invalid`; too old → `403 nonce_expired`.
 
 ## Endpoints
 
@@ -39,7 +39,7 @@ The server checks the signature against the approval key on file for the calling
 | | Method & path | Notes |
 |---|---|---|
 | | `GET /v1/devices` | The calling user's paired phones: `[{id, name, created_at, last_seen, this_device}]` |
-| ✋ | `DELETE /v1/devices/{id}` | Revoke one of the calling user's phones |
+| ✋ | `DELETE /v1/devices/{id}` | Revoke one of the calling user's phones (including itself) → `204` |
 
 ### Uploads (resumable)
 | | Method & path | Notes |
@@ -59,19 +59,21 @@ Rules:
 ### Library
 | | Method & path | Notes |
 |---|---|---|
-| | `GET /v1/assets?cursor=…&limit=…` | Paged list, newest first |
-| | `GET /v1/assets/{id}` | Metadata |
-| | `GET /v1/assets/{id}/original` | Original bytes, supports `Range` |
+| | `GET /v1/assets?cursor=…&limit=…` | `{assets: [...], next_cursor}`: newest first by `taken_at` (upload time if unknown), Trash excluded. `limit` 1–500, default 100. Pass `next_cursor` back as `cursor`; `null` on the last page. |
+| | `GET /v1/assets/{id}` | `{id, sha256, size, kind, filename, taken_at, created_at}` (plus `trashed_at`, `purge_at` if in the Trash) |
+| | `GET /v1/assets/{id}/original` | Original bytes as `application/octet-stream`. One `Range: bytes=…` range is supported (`206` with `Content-Range`; `416 bad_range` if outside the file); several ranges get the whole file. Items in the Trash can still be downloaded. |
 | | `PUT /v1/assets/{id}/thumbnail/{size}` | `size` is `s` (≈256 px) or `m` (≈1024 px); body is JPEG bytes, ≤ 512 KiB, starting with `FF D8 FF`; anything else is refused with `bad_thumbnail` or `too_large`. The server never decodes it. Uploading again replaces it. → `204` |
 | | `GET /v1/assets/{id}/thumbnail/{size}` | `image/jpeg` with `nosniff`; `404` if missing (the app then regenerates it) |
-| ✋ | `DELETE /v1/assets/{id}` | Moves to trash |
+| ✋ | `DELETE /v1/assets/{id}` | Moves to the Trash → `204`. Nothing is removed from disk. |
 
 ### Trash
 | | Method & path | Notes |
 |---|---|---|
-| | `GET /v1/trash` | Items and their purge dates |
-| | `POST /v1/trash/{id}/restore` | Back to the library |
-| ✋ | `POST /v1/trash/purge` | `{ids}` or `{all: true}`; deletes for good |
+| | `GET /v1/trash` | Items, most recently deleted first, each with `trashed_at` and `purge_at` (30 days later) |
+| | `POST /v1/trash/{id}/restore` | Back to the library → `204` |
+| ✋ | `POST /v1/trash/purge` | `{"ids": [...]}` or `{"all": true}` → `{purged: n}`. Deletes for good; only items already in the caller's Trash are touched. |
+
+Items in the Trash are deleted for good automatically 30 days after they were deleted. After a purge the server keeps only the file's SHA-256, so `POST /v1/uploads` for the same file answers `{duplicate: true, deleted: true}` and the phone doesn't send it back.
 
 ## Codes and formats
 | What | Format |
@@ -81,7 +83,7 @@ Rules:
 | Pairing QR code | JSON text: `{"v":1,"addr":"<host:port>","fpr":"<64 hex>","code":"<pairing code>","exp":<unix seconds>}` |
 
 ## Errors
-`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `not_paired`, `offset_mismatch`, `upload_busy`, `incomplete`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
+`{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `bad_range`, `not_paired`, `offset_mismatch`, `upload_busy`, `incomplete`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
 
 ## Admin API
 Served on the admin port. Every request needs HTTP Basic auth with the NAS admin login, checked by the adapter. Five wrong sign-ins from one IP within 15 minutes lock that IP out for 15 minutes, even with the right password. There is **no endpoint that returns photos or file names**.

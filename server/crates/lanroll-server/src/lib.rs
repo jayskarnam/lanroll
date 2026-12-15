@@ -191,9 +191,9 @@ impl App {
             Core::open(&config.store.join("lanroll.db"), PhoneCa::load(&keys)?, identity.fingerprint(), clock.clone())?
                 .with_storage(config.store.clone()),
         );
-        let purged = core.purge_stale_uploads()?;
-        if purged > 0 {
-            tracing::info!(purged, "removed unfinished uploads older than 7 days");
+        let (uploads, trash) = (core.purge_stale_uploads()?, core.purge_expired_trash()?);
+        if uploads + trash > 0 {
+            tracing::info!(uploads, trash, "removed old unfinished uploads and expired trash");
         }
         let phone_tls = lanroll_tls::phone_server_config(&identity, &PhoneCa::load(&keys)?, core.clone())?;
         let admin_tls = lanroll_tls::admin_server_config(&identity)?;
@@ -227,7 +227,7 @@ impl App {
     }
 }
 
-/// How often unfinished uploads are cleaned up.
+/// How often unfinished uploads and expired trash are cleaned up.
 pub const HOUSEKEEPING_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 /// Runs periodic clean-up until `shutdown` is true.
@@ -238,8 +238,13 @@ pub async fn housekeeping(core: Arc<Core>, every: Duration, mut shutdown: watch:
         tokio::select! {
             _ = ticker.tick() => {
                 let core = core.clone();
-                match tokio::task::spawn_blocking(move || core.purge_stale_uploads()).await {
-                    Ok(Ok(n)) if n > 0 => tracing::info!(purged = n, "removed unfinished uploads older than 7 days"),
+                let done = tokio::task::spawn_blocking(move || {
+                    Ok::<_, CoreError>((core.purge_stale_uploads()?, core.purge_expired_trash()?))
+                });
+                match done.await {
+                    Ok(Ok((uploads, trash))) if uploads + trash > 0 => {
+                        tracing::info!(uploads, trash, "housekeeping removed old uploads and expired trash");
+                    }
                     Ok(Ok(_)) => {}
                     Ok(Err(e)) => tracing::warn!(error = %e, "upload clean-up failed"),
                     Err(e) => tracing::warn!(error = %e, "upload clean-up task failed"),

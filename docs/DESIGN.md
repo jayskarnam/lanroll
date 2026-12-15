@@ -132,7 +132,8 @@ The admin API runs on its **own port** with the NAS admin login instead of clien
 
 ## Deleting
 - `DELETE /v1/assets/{id}` needs an approval signature (Face ID / fingerprint on the phone) and moves the file to trash.
-- Trash is purged automatically after 30 days. `POST /v1/trash/purge` needs its own approval signature.
+- Trash is purged automatically after 30 days (checked at start-up and hourly). `POST /v1/trash/purge` needs its own approval signature.
+- After a purge, only the file's SHA-256 is kept (per user), so phones that still have the photo don't upload it again.
 - No endpoint deletes for good in one step.
 
 ## Revoking phones

@@ -23,6 +23,10 @@ pub const MAX_ASSET_SIZE: u64 = 64 * 1024 * 1024 * 1024;
 pub const MAX_THUMBNAIL_SIZE: usize = 512 * 1024;
 /// Unfinished uploads are discarded after this long (7 days).
 pub const UPLOAD_TTL_SECS: i64 = 7 * 24 * 60 * 60;
+/// Items stay in the trash this long before they're deleted for good (30 days).
+pub const TRASH_RETENTION_SECS: i64 = 30 * 24 * 60 * 60;
+/// Most assets returned by one page of the library.
+pub const MAX_PAGE: u32 = 500;
 /// Longest file name accepted.
 pub const MAX_FILENAME_LEN: usize = 255;
 
@@ -99,11 +103,13 @@ pub struct UploadRequest {
 /// Result of starting an upload.
 #[derive(Debug, PartialEq, Eq)]
 pub enum BeginUpload {
-    /// This user already has this exact file; nothing to send.
+    /// This user already has this exact file (in the library or the trash); nothing to send.
     Duplicate {
         /// The existing asset.
         asset_id: String,
     },
+    /// This user deleted this exact file for good; don't send it again.
+    Deleted,
     /// Send bytes starting at `offset` (non-zero when resuming).
     Started {
         /// Upload id.
@@ -147,6 +153,24 @@ pub struct Asset {
     pub created_at: i64,
     /// In the trash since (M3).
     pub trashed_at: Option<i64>,
+}
+
+/// One page of the library, newest first.
+#[derive(Debug, PartialEq, Eq)]
+pub struct AssetPage {
+    /// The assets on this page.
+    pub assets: Vec<Asset>,
+    /// Pass this to get the next page; `None` on the last page.
+    pub next_cursor: Option<String>,
+}
+
+/// What to delete for good.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PurgeTarget {
+    /// These trashed items (others are ignored).
+    Ids(Vec<String>),
+    /// Everything in this user's trash.
+    All,
 }
 
 /// True for an id this server could have made with `prefix` (`u`, `d`, `p`, `a`).
@@ -198,6 +222,14 @@ fn write_private_atomic(path: &Path, bytes: &[u8]) -> Result<(), CoreError> {
     }
     fs::rename(&tmp, path)?;
     Ok(())
+}
+
+fn remove_if_present(path: &Path) -> Result<(), CoreError> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
 }
 
 fn sha256_file(path: &Path) -> Result<[u8; 32], CoreError> {
@@ -295,6 +327,14 @@ impl Core {
             .optional()?;
         if let Some(asset_id) = existing {
             return Ok(BeginUpload::Duplicate { asset_id });
+        }
+        let purged: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM purged WHERE user_id = ?1 AND sha256 = ?2)",
+            params![user_id, sha.to_vec()],
+            |r| r.get(0),
+        )?;
+        if purged {
+            return Ok(BeginUpload::Deleted);
         }
         let pending: Option<(String, i64)> = db
             .query_row(
@@ -449,6 +489,128 @@ impl Core {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
+    }
+
+    /// One page of `user_id`'s library (trash excluded), newest first by when it
+    /// was taken (or stored, if unknown).
+    pub fn list_assets(&self, user_id: &str, cursor: Option<&str>, limit: u32) -> Result<AssetPage, CoreError> {
+        let limit = limit.clamp(1, MAX_PAGE);
+        let (after_key, after_id) = match cursor {
+            None => (i64::MAX, String::from("~")),
+            Some(c) => {
+                let (k, id) = c.split_once(':').ok_or(CoreError::InvalidInput("bad cursor"))?;
+                let k: i64 = k.parse().map_err(|_| CoreError::InvalidInput("bad cursor"))?;
+                if !is_valid_id("a", id) {
+                    return Err(CoreError::InvalidInput("bad cursor"));
+                }
+                (k, id.to_string())
+            }
+        };
+        let db = self.db()?;
+        let mut stmt = db.prepare(&format!(
+            "SELECT {ASSET_COLS}, COALESCE(taken_at, created_at) AS k FROM assets
+             WHERE user_id = ?1 AND trashed_at IS NULL
+               AND (k < ?2 OR (k = ?2 AND id < ?3))
+             ORDER BY k DESC, id DESC LIMIT ?4"
+        ))?;
+        let rows = stmt.query_map(params![user_id, after_key, after_id, limit + 1], |r| {
+            Ok((asset_from_row(r)?, r.get::<_, i64>(9)?))
+        })?;
+        let mut items: Vec<(Asset, i64)> = rows.collect::<Result<_, _>>()?;
+        let next_cursor = if items.len() > limit as usize {
+            items.truncate(limit as usize);
+            items.last().map(|(a, k)| format!("{k}:{}", a.id))
+        } else {
+            None
+        };
+        Ok(AssetPage { assets: items.into_iter().map(|(a, _)| a).collect(), next_cursor })
+    }
+
+    /// Moves one of `user_id`'s assets to the trash. Nothing is deleted (AGENTS.md rule 9).
+    /// Callers must have checked an approval signature.
+    pub fn trash_asset(&self, user_id: &str, asset_id: &str) -> Result<(), CoreError> {
+        let asset = self.asset(user_id, asset_id)?;
+        if asset.trashed_at.is_some() {
+            return Ok(());
+        }
+        let now = self.clock.now();
+        let db = self.db()?;
+        db.execute(
+            "UPDATE assets SET trashed_at = ?3 WHERE id = ?1 AND user_id = ?2",
+            params![asset_id, user_id, now],
+        )?;
+        Self::audit(&db, now, Some(user_id), "asset_trashed", asset_id)?;
+        Ok(())
+    }
+
+    /// Takes one of `user_id`'s assets back out of the trash.
+    pub fn restore_asset(&self, user_id: &str, asset_id: &str) -> Result<(), CoreError> {
+        if self.asset(user_id, asset_id)?.trashed_at.is_none() {
+            return Err(CoreError::NotFound);
+        }
+        let now = self.clock.now();
+        let db = self.db()?;
+        db.execute("UPDATE assets SET trashed_at = NULL WHERE id = ?1 AND user_id = ?2", params![asset_id, user_id])?;
+        Self::audit(&db, now, Some(user_id), "asset_restored", asset_id)?;
+        Ok(())
+    }
+
+    /// `user_id`'s trash, most recently trashed first.
+    pub fn list_trash(&self, user_id: &str) -> Result<Vec<Asset>, CoreError> {
+        let db = self.db()?;
+        let mut stmt = db.prepare(&format!(
+            "SELECT {ASSET_COLS} FROM assets WHERE user_id = ?1 AND trashed_at IS NOT NULL ORDER BY trashed_at DESC, id DESC"
+        ))?;
+        let rows = stmt.query_map([user_id], asset_from_row)?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    fn purge_assets(&self, assets: Vec<Asset>, reason: &str) -> Result<usize, CoreError> {
+        let now = self.clock.now();
+        for asset in &assets {
+            let sha = hex::decode(&asset.sha256_hex).map_err(|_| CoreError::Internal("bad stored hash".into()))?;
+            {
+                let mut db = self.db()?;
+                let tx = db.transaction()?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO purged (user_id, sha256, purged_at) VALUES (?1, ?2, ?3)",
+                    params![asset.user_id, sha, now],
+                )?;
+                tx.execute("DELETE FROM assets WHERE id = ?1", [&asset.id])?;
+                Self::audit(&tx, now, Some(&asset.user_id), reason, &asset.id)?;
+                tx.commit()?;
+            }
+            remove_if_present(&self.asset_path(asset)?)?;
+            for size in [ThumbSize::Small, ThumbSize::Medium] {
+                remove_if_present(&self.thumb_path(&asset.user_id, &asset.id, size)?)?;
+            }
+        }
+        Ok(assets.len())
+    }
+
+    /// Deletes trashed items for good. Only items already in `user_id`'s trash
+    /// are affected. Callers must have checked an approval signature.
+    pub fn purge(&self, user_id: &str, target: &PurgeTarget) -> Result<usize, CoreError> {
+        let trash = self.list_trash(user_id)?;
+        let chosen: Vec<Asset> = match target {
+            PurgeTarget::All => trash,
+            PurgeTarget::Ids(ids) => trash.into_iter().filter(|a| ids.contains(&a.id)).collect(),
+        };
+        self.purge_assets(chosen, "asset_purged")
+    }
+
+    /// Deletes for good every item that has been in any trash for 30 days.
+    pub fn purge_expired_trash(&self) -> Result<usize, CoreError> {
+        let cutoff = self.clock.now() - TRASH_RETENTION_SECS;
+        let expired: Vec<Asset> = {
+            let db = self.db()?;
+            let mut stmt = db.prepare(&format!(
+                "SELECT {ASSET_COLS} FROM assets WHERE trashed_at IS NOT NULL AND trashed_at <= ?1"
+            ))?;
+            let rows = stmt.query_map([cutoff], asset_from_row)?;
+            rows.collect::<Result<_, _>>()?
+        };
+        self.purge_assets(expired, "asset_expired")
     }
 
     /// Discards uploads that were started more than [`UPLOAD_TTL_SECS`] ago and

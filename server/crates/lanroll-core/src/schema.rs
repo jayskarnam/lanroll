@@ -67,6 +67,22 @@ CREATE TABLE uploads (
 );
 ";
 
+const V3: &str = "
+CREATE TABLE approval_nonces (
+    nonce      TEXT PRIMARY KEY,
+    device_id  TEXT NOT NULL REFERENCES devices(id),
+    expires_at INTEGER NOT NULL,
+    used_at    INTEGER
+);
+CREATE TABLE purged (
+    user_id   TEXT NOT NULL REFERENCES users(id),
+    sha256    BLOB NOT NULL,
+    purged_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, sha256)
+);
+CREATE INDEX assets_trash ON assets(user_id, trashed_at);
+";
+
 /// Brings the database up to the latest schema version.
 pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     conn.pragma_update(None, "foreign_keys", true)?;
@@ -79,6 +95,10 @@ pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     if version < 2 {
         conn.execute_batch(V2)?;
         conn.pragma_update(None, "user_version", 2)?;
+    }
+    if version < 3 {
+        conn.execute_batch(V3)?;
+        conn.pragma_update(None, "user_version", 3)?;
     }
     Ok(())
 }

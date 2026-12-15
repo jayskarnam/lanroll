@@ -97,6 +97,12 @@ impl From<CoreError> for ApiError {
             ),
             CoreError::Incomplete => Self::new(StatusCode::CONFLICT, "incomplete", "not every byte has arrived yet"),
             CoreError::BadThumbnail => Self::new(StatusCode::BAD_REQUEST, "bad_thumbnail", "thumbnails must be JPEG"),
+            CoreError::ApprovalInvalid => {
+                Self::new(StatusCode::FORBIDDEN, "approval_invalid", "the approval is not valid")
+            }
+            CoreError::NonceExpired => {
+                Self::new(StatusCode::FORBIDDEN, "nonce_expired", "the approval expired; ask for a new nonce")
+            }
             other => Self::internal(&other.to_string()),
         }
     }
@@ -180,6 +186,7 @@ pub fn phone_router(api: Arc<PhoneApi>) -> Router {
         .route("/v1/pair", post(pair))
         .route("/v1/devices", get(list_devices))
         .merge(uploads::routes())
+        .merge(library::routes())
         .fallback(|| async { ApiError::not_found() })
         .with_state(api)
 }
@@ -287,6 +294,7 @@ async fn list_devices(
     ))
 }
 
+mod library;
 mod uploads;
 
 #[cfg(test)]
