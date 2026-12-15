@@ -11,13 +11,14 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use lanroll_tls::{Fingerprint, PhoneCa, PhoneRegistry, TlsError, validate_p256_spki};
 use rusqlite::{Connection, OptionalExtension, params};
 
+pub mod approvals;
 pub mod clock;
 pub mod library;
 mod schema;
 pub mod secret;
 
 pub use clock::{Clock, SystemClock};
-pub use library::{Asset, AssetKind, BeginUpload, ThumbSize, UploadRequest, UploadState};
+pub use library::{Asset, AssetKind, AssetPage, BeginUpload, PurgeTarget, ThumbSize, UploadRequest, UploadState};
 pub use secret::Secret;
 
 /// How long a pairing code stays valid.
@@ -58,6 +59,12 @@ pub enum CoreError {
     /// A thumbnail that isn't a JPEG.
     #[error("thumbnails must be JPEG")]
     BadThumbnail,
+    /// An approval signature is missing parts, wrong, or its nonce was already used.
+    #[error("the approval is not valid")]
+    ApprovalInvalid,
+    /// The approval nonce is older than 60 seconds.
+    #[error("the approval nonce has expired")]
+    NonceExpired,
     /// Photo storage isn't configured (a programming error in the server set-up).
     #[error("photo storage is not configured")]
     NoStorage,

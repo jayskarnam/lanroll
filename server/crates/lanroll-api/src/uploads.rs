@@ -68,6 +68,7 @@ struct BeginBody {
 #[serde(untagged)]
 enum BeginResponse {
     Duplicate { asset_id: String, duplicate: bool },
+    Deleted { duplicate: bool, deleted: bool },
     Started { upload_id: String, offset: u64 },
 }
 
@@ -81,6 +82,7 @@ async fn begin(
         UploadRequest { sha256_hex: b.sha256, size: b.size, filename: b.filename, taken_at: b.taken_at, kind: b.kind };
     Ok(Json(match api.core.begin_upload(&me.user_id, &req)? {
         BeginUpload::Duplicate { asset_id } => BeginResponse::Duplicate { asset_id, duplicate: true },
+        BeginUpload::Deleted => BeginResponse::Deleted { duplicate: true, deleted: true },
         BeginUpload::Started { upload_id, offset } => BeginResponse::Started { upload_id, offset },
     }))
 }

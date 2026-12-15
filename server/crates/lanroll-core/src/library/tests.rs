@@ -284,3 +284,104 @@ fn defensive_paths_are_covered() -> TestResult {
     assert!(matches!(e.core.thumbnail(&u.id, "a_aaaaaaaaaaaaaaaaaaaaaaaaaa", ThumbSize::Small), Err(CoreError::Io(_))));
     Ok(())
 }
+
+fn store(e: &Env, user: &str, data: &[u8], taken_at: Option<i64>) -> Result<String, Box<dyn std::error::Error>> {
+    let r = UploadRequest { taken_at, ..req(data) };
+    let (id, _) = started(e.core.begin_upload(user, &r)?)?;
+    send(&e.core.upload_state(user, &id)?, data)?;
+    Ok(e.core.complete_upload(user, &id)?)
+}
+
+#[test]
+fn library_pages_newest_first_and_hides_trash() -> TestResult {
+    let e = env()?;
+    let u = e.core.create_user("U")?;
+    let other = e.core.create_user("O")?;
+    let mut ids = Vec::new();
+    for i in 0..7u8 {
+        ids.push(store(&e, &u.id, &[i; 3], Some(1_700_000_000 + i64::from(i)))?);
+    }
+    let undated = store(&e, &u.id, b"no date", None)?; // sorts by upload time, which is newer
+    store(&e, &other.id, b"someone else's", None)?;
+    e.core.trash_asset(&u.id, &ids[6])?;
+
+    let mut seen = Vec::new();
+    let mut cursor = None;
+    loop {
+        let page = e.core.list_assets(&u.id, cursor.as_deref(), 3)?;
+        assert!(page.assets.len() <= 3);
+        seen.extend(page.assets.iter().map(|a| a.id.clone()));
+        match page.next_cursor {
+            Some(c) => cursor = Some(c),
+            None => break,
+        }
+    }
+    let mut want = vec![undated];
+    want.extend(ids[..6].iter().rev().cloned());
+    assert_eq!(seen, want);
+
+    for bad in ["nope", "x:a_aaaaaaaaaaaaaaaaaaaaaaaaaa", "5:../x"] {
+        assert!(matches!(e.core.list_assets(&u.id, Some(bad), 10), Err(CoreError::InvalidInput(_))), "{bad}");
+    }
+    assert_eq!(e.core.list_assets(&u.id, None, 0)?.assets.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn trash_restore_and_purge_with_tombstones() -> TestResult {
+    let e = env()?;
+    let u = e.core.create_user("U")?;
+    let other = e.core.create_user("O")?;
+    let a = store(&e, &u.id, b"keep me", None)?;
+    let b = store(&e, &u.id, b"delete me", None)?;
+    let jpeg = [0xFF, 0xD8, 0xFF, 0x00];
+    e.core.put_thumbnail(&u.id, &b, ThumbSize::Small, &jpeg)?;
+
+    e.core.trash_asset(&u.id, &a)?;
+    e.core.trash_asset(&u.id, &a)?; // twice is fine
+    e.core.trash_asset(&u.id, &b)?;
+    assert!(matches!(e.core.trash_asset(&other.id, &a), Err(CoreError::NotFound)));
+    assert_eq!(e.core.list_trash(&u.id)?.len(), 2);
+    // Trashed items still count as duplicates, so phones don't send them again.
+    assert!(matches!(e.core.begin_upload(&u.id, &req(b"delete me"))?, BeginUpload::Duplicate { .. }));
+
+    e.core.restore_asset(&u.id, &a)?;
+    assert!(matches!(e.core.restore_asset(&u.id, &a), Err(CoreError::NotFound)));
+    assert!(matches!(e.core.restore_asset(&other.id, &b), Err(CoreError::NotFound)));
+
+    // Purging someone else's or untrashed ids does nothing.
+    assert_eq!(e.core.purge(&other.id, &PurgeTarget::Ids(vec![b.clone()]))?, 0);
+    assert_eq!(e.core.purge(&u.id, &PurgeTarget::Ids(vec![a.clone()]))?, 0);
+    let asset_b = e.core.asset(&u.id, &b)?;
+    let path_b = e.core.asset_path(&asset_b)?;
+    assert_eq!(e.core.purge(&u.id, &PurgeTarget::Ids(vec![b.clone()]))?, 1);
+    assert!(!path_b.exists());
+    assert!(!e.core.thumb_path(&u.id, &b, ThumbSize::Small)?.exists());
+    assert!(matches!(e.core.asset(&u.id, &b), Err(CoreError::NotFound)));
+    // The hash-only record stops the phone from sending it again...
+    assert_eq!(e.core.begin_upload(&u.id, &req(b"delete me"))?, BeginUpload::Deleted);
+    // ...but only for this person.
+    assert!(matches!(e.core.begin_upload(&other.id, &req(b"delete me"))?, BeginUpload::Started { .. }));
+    assert!(e.core.asset(&u.id, &a).is_ok());
+    assert!(e.core.audit_log(20)?.iter().any(|x| x.event == "asset_purged" && x.detail == b));
+    Ok(())
+}
+
+#[test]
+fn trash_empties_itself_after_thirty_days_and_not_before() -> TestResult {
+    let e = env()?;
+    let u = e.core.create_user("U")?;
+    let a = store(&e, &u.id, b"old", None)?;
+    e.core.trash_asset(&u.id, &a)?;
+    e.clock.advance(TRASH_RETENTION_SECS - 1);
+    assert_eq!(e.core.purge_expired_trash()?, 0);
+    let b = store(&e, &u.id, b"new", None)?;
+    e.core.trash_asset(&u.id, &b)?;
+    e.clock.advance(1);
+    assert_eq!(e.core.purge_expired_trash()?, 1);
+    assert!(matches!(e.core.asset(&u.id, &a), Err(CoreError::NotFound)));
+    assert!(e.core.asset(&u.id, &b).is_ok());
+    assert!(e.core.audit_log(5)?.iter().any(|x| x.event == "asset_expired"));
+    assert_eq!(e.core.purge(&u.id, &PurgeTarget::All)?, 1);
+    Ok(())
+}
