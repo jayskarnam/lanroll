@@ -1,6 +1,6 @@
 # Security Policy
 
-NAS Syncer exists to protect private photos, so security reports are our top priority.
+Lanroll exists to protect private photos, so security reports are our top priority.
 
 ## Reporting a vulnerability
 **Please don't open a public issue.** Report it privately through GitHub's **"Report a vulnerability"** button (Security tab → Advisories).

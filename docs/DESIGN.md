@@ -1,4 +1,4 @@
-# NAS Syncer: Design
+# Lanroll: Design
 
 Status: draft. This document is the spec. Change it in the same PR as any change in behavior.
 

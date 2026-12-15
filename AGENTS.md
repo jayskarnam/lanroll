@@ -3,7 +3,7 @@
 This file is for AI agents (Claude, Codex, Cursor and others) working in this repo. Humans should start with `README.md`.
 
 ## 1. Project in three sentences
-NAS Syncer backs up a phone's photos and videos to a NAS on the home network automatically, as soon as the phone gets home. Only phones paired with keys locked in their security chip can reach the server. Nothing on the internet can, and neither can any other device on the home network. A lost phone can be replaced using a printed recovery sheet, which also revokes the lost phone.
+Lanroll backs up a phone's photos and videos to a NAS on the home network automatically, as soon as the phone gets home. Only phones paired with keys locked in their security chip can reach the server. Nothing on the internet can, and neither can any other device on the home network. A lost phone can be replaced using a printed recovery sheet, which also revokes the lost phone.
 
 ## 2. Where things are
 | Path | What | Read when |

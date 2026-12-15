@@ -1,6 +1,6 @@
-# NAS Syncer
+# Lanroll
 
-> Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
+> **Your camera roll, on your own network.** Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
 
 **Status:** 🟡 Design phase. There's no runnable code yet. The design is in [`docs/DESIGN.md`](docs/DESIGN.md) and the threat model is in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 **License:** Apache-2.0 (proposed)
@@ -85,7 +85,7 @@ These are tracked in [`docs/DESIGN.md#open-decisions`](docs/DESIGN.md#open-decis
 
 ## How this compares
 
-| | NAS Syncer | Immich | Ente (self-hosted) | Syncthing |
+| | Lanroll | Immich | Ente (self-hosted) | Syncthing |
 |---|---|---|---|---|
 | Runs on a home NAS | ✅ | ✅ | ⚠️ needs S3-compatible storage | ✅ |
 | Device keys locked in the security chip | ✅ | ❌ (imported .p12) | ❌ | ❌ |
@@ -94,7 +94,7 @@ These are tracked in [`docs/DESIGN.md#open-decisions`](docs/DESIGN.md#open-decis
 | Deleting can't wipe the library | ✅ 30-day trash | ✅ trash | ✅ trash | ❌ deletes sync both ways |
 | Full photo-gallery features (search, faces, albums) | ❌ not a goal | ✅ | ✅ | ❌ |
 
-If you want a full photo gallery, use Immich or Ente. NAS Syncer focuses only on **secure, automatic backup and recovery**.
+If you want a full photo gallery, use Immich or Ente. Lanroll focuses only on **secure, automatic backup and recovery**.
 
 ## Contributing
 
