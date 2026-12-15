@@ -3,7 +3,7 @@
 > **Your camera roll, on your own network.** Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
 
 **Status:** 🟡 Design phase. There's no runnable code yet. The design is in [`docs/DESIGN.md`](docs/DESIGN.md) and the threat model is in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
-**License:** Apache-2.0 (proposed)
+**License:** MPL-2.0
 
 ---
 
@@ -102,4 +102,4 @@ Contributions are welcome once M1 has started. Until then, comment on design iss
 
 ## License
 
-Apache License 2.0. See `LICENSE`.
+Mozilla Public License 2.0 (MPL-2.0). See `LICENSE`. Changes to Lanroll's own files must stay open source; you can combine Lanroll with code under other licenses.
