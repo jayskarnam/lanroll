@@ -2,7 +2,7 @@
 
 > **Your camera roll, on your own network.** Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
 
-**Status:** 🟡 Design phase. There's no runnable code yet. The design is in [`docs/DESIGN.md`](docs/DESIGN.md) and the threat model is in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
+**Status:** 🟡 Design phase. There's no runnable code yet. All documentation is in [`docs/`](docs/README.md), starting with the spec in [`docs/DESIGN.md`](docs/DESIGN.md).
 **License:** MPL-2.0
 
 ---
@@ -28,31 +28,37 @@ See [How this compares](#how-this-compares) below.
 | 🆘 **Lost-phone recovery** | Scan the recovery sheet on a new phone. It gets access, the lost phone is cut off, and you can restore the whole library to the new phone. |
 | 🗑️ **Deleting is safe** | Deleting from the NAS needs Face ID or fingerprint, and files sit in trash for 30 days. Deleting a photo on the phone never deletes it from the NAS. |
 | 🧬 **Keeps originals** | HEIC, RAW, Live Photos and full-quality video are stored unchanged. Duplicates are skipped by SHA-256 hash. |
+| 🗄️ **Any NAS** | NAS support comes from plug-in adapters. A generic one works on any Linux NAS that runs Docker, and anyone can add an adapter for their brand. |
+| 📱 **iPhone and Android** | Native apps for both. |
 
 ## Architecture
 
 ```
 ┌──────────────────────┐        home network only          ┌───────────────────────────┐
-│ Phone app            │   TLS 1.3 + mutual auth (mTLS)    │ NAS server (Docker)       │
-│  • device key in     │ ────────────────────────────────▶ │  • NAS identity key       │
-│    Secure Enclave /  │   phone pins the NAS's key;       │  • list of paired phones  │
-│    StrongBox         │   NAS checks the phone's key      │  • photo store (+ trash)  │
-│  • photo watcher     │   against its paired list         │  • admin page (pairing)   │
-│  • upload/restore    │                                   │                           │
+│ Phone app            │   TLS 1.3 + mutual auth (mTLS)    │ NAS server (Rust)         │
+│ (Swift / Kotlin)     │ ────────────────────────────────▶ │  • NAS identity key       │
+│  • connection key +  │   phone pins the NAS's key;       │  • list of paired phones  │
+│    approval key in   │   NAS checks the phone's key      │  • photo store (+ trash)  │
+│    Secure Enclave /  │   against its paired list         │  • admin page (pairing)   │
+│    StrongBox         │                                   │  • NAS adapter (Synology, │
+│  • photo watcher     │                                   │    QNAP, TrueNAS, generic)│
 └──────────────────────┘                                   └───────────────────────────┘
         ▲                                                             ▲
         │  ways to pair a phone: admin-page QR · approval from a      │
         └──── phone that's already paired · recovery sheet ───────────┘
 ```
 
-Two components:
-
-- **`server/`** is a single service in a Docker container. It listens on the home network only.
-- **`app/`** is the phone app. It watches the photo library, then uploads, browses, restores and deletes.
+| Part | Built with | Details |
+|---|---|---|
+| **`server/`** | Rust (rustls, tokio, axum) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| **`server/adapters/`** | One Rust crate per NAS brand | [`docs/NAS_ADAPTERS.md`](docs/NAS_ADAPTERS.md) |
+| **`app/ios`, `app/android`** | Swift / SwiftUI, Kotlin / Jetpack Compose | [`docs/MOBILE.md`](docs/MOBILE.md) |
+| **`app/shared`** | Kotlin Multiplatform | [`docs/MOBILE.md`](docs/MOBILE.md) |
+| Phone ↔ NAS API | HTTPS, TLS 1.3 + mTLS | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) |
 
 ## Security in one paragraph
 
-The phone and NAS authenticate each other with **TLS 1.3 mutual authentication using ECDSA P-256 keys**. Each phone's private key is created in its security chip, can't be exported, and only works after Face ID, fingerprint or the phone passcode. Each phone stores the NAS's key at pairing and won't talk to anything else. The NAS accepts only keys on its list of paired phones, and any phone on that list can be revoked. There are no passwords in the normal flow. The recovery secret is 128 bits of randomness, and the NAS stores only an Argon2id hash of it. The service has no internet exposure, and the photo folder is kept out of the NAS's file shares (SMB/NFS). There is **no home-made cryptography**. The full details are in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), and vulnerability reporting is in [`SECURITY.md`](SECURITY.md).
+The phone and NAS authenticate each other with **TLS 1.3 mutual authentication using ECDSA P-256 keys**. Each phone has two private keys created in its security chip that can't be exported: a connection key used for background sync, and an approval key that needs Face ID, fingerprint or the passcode for every delete or access change. Each phone stores the NAS's key at pairing and won't talk to anything else. The NAS accepts only keys on its list of paired phones, and any phone on that list can be revoked. There are no passwords in the normal flow. The recovery secret is 128 bits of randomness, and the NAS stores only an Argon2id hash of it. The service has no internet exposure, and the photo folder is kept out of the NAS's file shares (SMB/NFS). There is **no home-made cryptography**. The full details are in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), and vulnerability reporting is in [`SECURITY.md`](SECURITY.md).
 
 ## Pairing and recovery
 
@@ -67,21 +73,24 @@ Photos taken since the phone last synced at home exist only on that phone, so th
 
 ## Roadmap
 
-- [ ] **M1** Server: keys, list of paired phones, pairing through the admin-page QR code
-- [ ] **M2** Upload pipeline (resumable uploads, SHA-256 de-duplication, originals preserved)
-- [ ] **M3** Automatic sync on arriving home (iOS background limits, Android background jobs)
-- [ ] **M4** Browse, download, restore, delete (with trash)
+- [x] **M0** Design and documentation
+- [ ] **M1** Server core in Rust: keys, phone CA, list of paired phones, admin-page pairing, adapter interface + conformance suite, `generic` adapter
+- [ ] **M2** Upload pipeline (resumable uploads, SHA-256 de-duplication, originals preserved) and the shared Kotlin Multiplatform client
+- [ ] **M3** iPhone and Android apps: pairing, automatic sync on arriving home
+- [ ] **M4** Browse, download, restore, delete (approval signatures, trash)
 - [ ] **M5** Approving new phones from a paired phone, recovery sheet, revoking phones
-- [ ] **M6** Security review and adversarial tests
+- [ ] **M6** NAS adapters: Synology, QNAP, TrueNAS, Unraid
+- [ ] **M7** Security review and adversarial tests
 
 ## Open decisions
 
-These are tracked in [`docs/DESIGN.md#open-decisions`](docs/DESIGN.md#open-decisions):
+Decided so far: Rust server, native iPhone + Android apps, every NAS through adapters, MPL-2.0. The reasons are in [`docs/adr/`](docs/adr/README.md).
 
-- Mobile platform(s) for the first release: iOS, Android or both
-- Server language and stack
+Still open (tracked in [`docs/DESIGN.md#open-decisions`](docs/DESIGN.md#open-decisions)):
+
 - Single user vs. several users with separate libraries
 - Strictly home-only vs. optional WireGuard access when away
+- Where thumbnails are made (NAS or phone)
 
 ## How this compares
 
@@ -98,7 +107,7 @@ If you want a full photo gallery, use Immich or Ente. Lanroll focuses only on **
 
 ## Contributing
 
-Contributions are welcome once M1 has started. Until then, comment on design issues. If you're an AI coding agent, read [`AGENTS.md`](AGENTS.md) first.
+Contributions are welcome, especially **adapters for more NAS brands**. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md). If you're an AI coding agent, read [`AGENTS.md`](AGENTS.md) first.
 
 ## License
 
