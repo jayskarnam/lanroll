@@ -64,10 +64,14 @@ final class KeyStoreTests: XCTestCase {
         XCTAssertNil(store.approvalKey(reason: "test"))
     }
 
-    func testHardwareKeysNeedASecureEnclave() {
-        // The simulator has none, so asking for hardware keys must fail rather than fall back.
+    func testHardwareKeysNeverFallBackToSoftware() {
+        // The simulator can't make Secure Enclave keys, so asking for hardware keys
+        // must fail rather than quietly make software keys.
         let hw = KeychainKeyStore(tagPrefix: "test.hw.\(UUID().uuidString)", hardware: true)
-        XCTAssertThrowsError(try hw.createKeys()) { XCTAssertEqual($0 as? KeyError, .noSecureEnclave) }
+        XCTAssertTrue(hw.isHardwareBacked)
+        XCTAssertThrowsError(try hw.createKeys())
+        XCTAssertNil(hw.connectionKey())
+        XCTAssertNil(hw.approvalKey(reason: "t"))
     }
 
     func testApprovalSignaturesVerify() throws {

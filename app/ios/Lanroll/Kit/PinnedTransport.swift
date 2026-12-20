@@ -32,7 +32,7 @@ final class PinnedTransport: NSObject, Transport, URLSessionDelegate {
     deinit { session.invalidateAndCancel() }
 
     func send(request: HttpRequest, completionHandler: @escaping (HttpResponse?, (any Error)?) -> Void) {
-        guard let url = URL(string: base + request.path) else {
+        guard request.path.hasPrefix("/"), let url = URL(string: base + request.path) else {
             completionHandler(HttpResponse.companion.failed(reason: "bad request path"), nil)
             return
         }

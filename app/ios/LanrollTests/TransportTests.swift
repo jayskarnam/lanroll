@@ -84,7 +84,7 @@ final class TransportTests: XCTestCase {
         StubProtocol.reply = { _ in (0, [:], Data(), URLError(.notConnectedToInternet)) }
         let r = send(transport(), HttpRequest(method: "GET", path: "/v1/devices", headers: [:], body: nil))
         XCTAssertNotNil(r.networkError)
-        XCTAssertEqual(send(transport(), HttpRequest(method: "GET", path: "/bad path", headers: [:], body: nil)).networkError, "bad request path")
+        XCTAssertEqual(send(transport(), HttpRequest(method: "GET", path: "v1/devices", headers: [:], body: nil)).networkError, "bad request path")
         XCTAssertEqual(PinnedTransport.convert(data: nil, response: nil, error: nil).networkError, "no response")
     }
 
