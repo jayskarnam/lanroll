@@ -43,18 +43,18 @@ final class FakeNas {
 
 final class FakePhotos: PhotoProvider {
     var library: [String: Data] = [:]
-    var order: [LibraryItem] = []
+    var order: [PhotoItem] = []
     var failing: Set<String> = []
 
     func add(_ id: String, _ bytes: Data, kind: Kind = .photo) {
-        let item = LibraryItem(localId: id, filename: "\(id).jpg", takenAt: Date(timeIntervalSince1970: 1_700_000_000), kind: kind)
+        let item = PhotoItem(localId: id, filename: "\(id).jpg", takenAt: Date(timeIntervalSince1970: 1_700_000_000), kind: kind)
         library[id] = bytes
         order.append(item)
     }
 
-    func items() -> [LibraryItem] { order }
+    func items() -> [PhotoItem] { order }
 
-    func export(_ item: LibraryItem, to file: URL) async throws {
+    func export(_ item: PhotoItem, to file: URL) async throws {
         if failing.contains(item.localId) { throw CocoaError(.fileReadUnknown) }
         try library[item.localId]!.write(to: file)
     }

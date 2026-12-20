@@ -2,7 +2,7 @@ import Foundation
 import LanrollShared
 
 /// A photo or video in the phone's library, before it's exported to a file.
-struct LibraryItem: Equatable {
+struct PhotoItem: Equatable {
     let localId: String
     let filename: String
     let takenAt: Date?
@@ -11,9 +11,9 @@ struct LibraryItem: Equatable {
 
 /// The phone's photo library. `PhotoLibrary` reads PhotoKit; tests use a fake.
 protocol PhotoProvider {
-    func items() -> [LibraryItem]
+    func items() -> [PhotoItem]
     /// Writes the original bytes to `file`.
-    func export(_ item: LibraryItem, to file: URL) async throws
+    func export(_ item: PhotoItem, to file: URL) async throws
 }
 
 /// What a sync did, for the home screen.
@@ -56,7 +56,7 @@ final class SyncCoordinator {
     }
 
     /// Items not yet fully backed up.
-    func pending() -> [LibraryItem] { provider.items().filter { !store.isFinished($0.localId) } }
+    func pending() -> [PhotoItem] { provider.items().filter { !store.isFinished($0.localId) } }
 
     func run(progress: @escaping (SyncStatus) -> Void = { _ in }, shouldStop: @escaping () -> Bool = { false }) async -> SyncSummary {
         let todo = pending()
@@ -116,7 +116,7 @@ final class SyncCoordinator {
         return summary
     }
 
-    private func cleanUp(_ batch: [LibraryItem], _ files: [URL]) {
+    private func cleanUp(_ batch: [PhotoItem], _ files: [URL]) {
         batch.forEach { source.remove(localId: $0.localId) }
         files.forEach { try? FileManager.default.removeItem(at: $0) }
     }

@@ -10,16 +10,16 @@ final class PhotoLibrary: PhotoProvider {
         return status == .authorized || status == .limited
     }
 
-    func items() -> [LibraryItem] {
+    func items() -> [PhotoItem] {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         let assets = PHAsset.fetchAssets(with: options)
-        var out: [LibraryItem] = []
+        var out: [PhotoItem] = []
         assets.enumerateObjects { asset, _, _ in
             for resource in PHAssetResource.assetResources(for: asset) {
                 guard let kind = Self.kind(of: resource.type) else { continue }
                 out.append(
-                    LibraryItem(
+                    PhotoItem(
                         localId: "\(asset.localIdentifier)#\(resource.type.rawValue)", filename: resource.originalFilename,
                         takenAt: asset.creationDate, kind: kind))
             }
@@ -27,7 +27,7 @@ final class PhotoLibrary: PhotoProvider {
         return out
     }
 
-    func export(_ item: LibraryItem, to file: URL) async throws {
+    func export(_ item: PhotoItem, to file: URL) async throws {
         let parts = item.localId.split(separator: "#")
         guard parts.count == 2, let type = Int(parts[1]),
               let asset = PHAsset.fetchAssets(withLocalIdentifiers: [String(parts[0])], options: nil).firstObject,
