@@ -29,6 +29,7 @@ for k in reversed(ios):
 echo "== simulator $UDID"
 
 rm -rf build/Tests.xcresult
+set +e
 xcodebuild test \
   -project Lanroll.xcodeproj -scheme Lanroll \
   -destination "id=$UDID" \
@@ -36,8 +37,11 @@ xcodebuild test \
   -resultBundlePath build/Tests.xcresult \
   -enableCodeCoverage YES \
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
-  | tee build/xcodebuild.log | grep -E "error:|warning: .*Lanroll/|Test Case .*(passed|failed)|\*\* (TEST|BUILD)" || true
-[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "== xcodebuild failed"; grep -E "error:" build/xcodebuild.log | head -40; exit 1; }
+  >build/xcodebuild.log 2>&1
+RC=$?
+set -e
+grep -E "error:|Test Case .*failed|Executed [0-9]+ tests|\*\* (TEST|BUILD) " build/xcodebuild.log | sort -u | head -80 || true
+if [ $RC -ne 0 ]; then echo "== xcodebuild failed (exit $RC); full log: app/ios/build/xcodebuild.log"; exit $RC; fi
 
 xcrun xccov view --report --json build/Tests.xcresult > build/coverage.json
 python3 - <<'PY'

@@ -36,6 +36,10 @@ targets:
       - path: LanrollTests
     dependencies:
       - target: Lanroll
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll.tests
 schemes:
   Lanroll:
     build:
