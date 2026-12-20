@@ -108,11 +108,11 @@ class FakeMedia(val files: MutableMap<String, ByteArray>) : MediaSource {
 
 class MemoryStore : SyncStore {
     val map = mutableMapOf<String, ItemState>()
-    override suspend fun get(localId: String) = map[localId]
-    override suspend fun put(localId: String, state: ItemState) {
+    override fun get(localId: String) = map[localId]
+    override fun put(localId: String, state: ItemState) {
         map[localId] = state
     }
-    override suspend fun remove(localId: String) {
+    override fun remove(localId: String) {
         map.remove(localId)
     }
 }

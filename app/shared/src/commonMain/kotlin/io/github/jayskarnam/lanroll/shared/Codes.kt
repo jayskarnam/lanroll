@@ -29,6 +29,7 @@ class PairingCode private constructor(val value: String) {
         const val LENGTH = 26
 
         /** Accepts any case, spaces and dashes. */
+        @Throws(FormatException::class)
         fun parse(text: String) = PairingCode(requireBase32(text, LENGTH, "Pairing code"))
     }
 }
@@ -48,6 +49,7 @@ class RecoveryCode private constructor(val value: String) {
         const val LENGTH = 32
 
         /** Accepts any case, spaces and dashes. */
+        @Throws(FormatException::class)
         fun parse(text: String) = RecoveryCode(requireBase32(text, LENGTH, "Recovery code"))
     }
 }
@@ -75,6 +77,7 @@ class Fingerprint private constructor(val hex: String) {
 
     companion object {
         /** Accepts upper or lower case, with spaces or colons between groups. */
+        @Throws(FormatException::class)
         fun parse(text: String): Fingerprint {
             val h = text.filterNot { it == ' ' || it == ':' }.lowercase()
             if (h.length != 64 || h.any { it !in "0123456789abcdef" }) {
@@ -93,6 +96,7 @@ data class NasAddress(val host: String, val port: Int) {
     override fun toString() = if (':' in host) "[$host]:$port" else "$host:$port"
 
     companion object {
+        @Throws(FormatException::class)
         fun parse(text: String): NasAddress {
             val t = text.trim()
             val (host, portText) = if (t.startsWith("[")) {
