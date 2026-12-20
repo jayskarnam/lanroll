@@ -46,14 +46,20 @@ final class KeychainKeyStore: KeyStore {
     func createKeys() throws -> (connection: Data, approval: Data) {
         if isHardwareBacked && !SecureEnclave.isAvailable { throw KeyError.noSecureEnclave }
         deleteKeys()
-        let connection = try makeKey(
-            tag: connectionTag, accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, userPresence: false)
-        let approval = try makeKey(
-            tag: approvalTag, accessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly, userPresence: isHardwareBacked)
-        guard let c = SPKI.der(of: connection), let a = SPKI.der(of: approval) else {
-            throw KeyError.create("unexpected key type")
+        do {
+            let connection = try makeKey(
+                tag: connectionTag, accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, userPresence: false)
+            let approval = try makeKey(
+                tag: approvalTag, accessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly, userPresence: isHardwareBacked)
+            guard let c = SPKI.der(of: connection), let a = SPKI.der(of: approval) else {
+                throw KeyError.create("unexpected key type")
+            }
+            return (c, a)
+        } catch {
+            // Both keys or neither: never leave half a pair behind.
+            deleteKeys()
+            throw error
         }
-        return (c, a)
     }
 
     func connectionKey() -> SecKey? { load(connectionTag, context: nil) }
