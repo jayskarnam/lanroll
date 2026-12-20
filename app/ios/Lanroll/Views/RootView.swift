@@ -70,9 +70,9 @@ struct WelcomeView: View {
             }
             .navigationDestination(item: $scanned) { code in
                 switch code {
-                case let p as ScannedCodePairing: PairView(code: p)
-                case let n as ScannedCodeNas: JoinView(nas: n.qr)
-                case let r as ScannedCodeRecovery: RecoverView(sheet: r.sheet)
+                case let p as ScannedCode.Pairing: PairView(code: p)
+                case let n as ScannedCode.Nas: JoinView(nas: n.qr)
+                case let r as ScannedCode.Recovery: RecoverView(sheet: r.sheet)
                 default: EmptyView()
                 }
             }

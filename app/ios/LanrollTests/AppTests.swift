@@ -106,7 +106,7 @@ final class AppModelTests: XCTestCase {
             r.path == "/v1/pair" ? response(201, #"{"device_id":"d_1","user_id":"u_1","client_cert":"\#(cert)","recovery_sheet":\#(sheetJson)}"#) : nil
         }
         let m = model()
-        await m.pair(m.scan(pairingQr) as! ScannedCodePairing, deviceName: "  Ana's iPhone  ")
+        await m.pair(m.scan(pairingQr) as! ScannedCode.Pairing, deviceName: "  Ana's iPhone  ")
         extra = { _ in nil }
         return m
     }
@@ -140,7 +140,7 @@ final class AppModelTests: XCTestCase {
     func testWrongPairingCodeIsExplained() async {
         extra = { _ in errorResponse(403, "secret_invalid") }
         let m = model()
-        await m.pair(m.scan(pairingQr) as! ScannedCodePairing, deviceName: "")
+        await m.pair(m.scan(pairingQr) as! ScannedCode.Pairing, deviceName: "")
         XCTAssertFalse(m.isPaired)
         XCTAssertEqual(m.error, ErrorText.message(code: "secret_invalid"))
     }
@@ -149,7 +149,7 @@ final class AppModelTests: XCTestCase {
         extra = { [cert] _ in response(201, #"{"device_id":"d_1","user_id":"u_1","client_cert":"\#(cert)"}"#) }
         ids.fail = true
         let m = model()
-        await m.pair(m.scan(pairingQr) as! ScannedCodePairing, deviceName: "x")
+        await m.pair(m.scan(pairingQr) as! ScannedCode.Pairing, deviceName: "x")
         XCTAssertFalse(m.isPaired)
         XCTAssertNotNil(m.error)
     }
@@ -164,7 +164,7 @@ final class AppModelTests: XCTestCase {
             }
         }
         let m = model()
-        let nas = (m.scan(#"{"v":1,"kind":"nas","addr":"192.168.1.10:8443","fpr":"\#(Fixtures.ecFingerprint)"}"#) as! ScannedCodeNas).qr
+        let nas = (m.scan(#"{"v":1,"kind":"nas","addr":"192.168.1.10:8443","fpr":"\#(Fixtures.ecFingerprint)"}"#) as! ScannedCode.Nas).qr
         await m.requestJoin(nas, deviceName: "iPad")
         XCTAssertEqual(m.joinRequest?.code, "123456")
         let waiting = await m.checkJoin(deviceName: "iPad")

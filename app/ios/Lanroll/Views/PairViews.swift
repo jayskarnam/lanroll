@@ -8,7 +8,7 @@ struct FingerprintCard: View {
     var body: some View {
         Card {
             Text("Your NAS").font(.headline)
-            Text(address.description).font(.subheadline.monospaced())
+            Text(address.description()).font(.subheadline.monospaced())
             Text("Check this matches the fingerprint on the NAS page:").font(.footnote).foregroundStyle(.secondary)
             Text(fingerprint.grouped()).font(.footnote.monospaced())
         }
@@ -28,7 +28,7 @@ struct DeviceNameField: View {
 /// First pairing with the admin page's code.
 struct PairView: View {
     @EnvironmentObject var model: AppModel
-    let code: ScannedCodePairing
+    let code: ScannedCode.Pairing
     @State private var name = "My iPhone"
 
     var body: some View {

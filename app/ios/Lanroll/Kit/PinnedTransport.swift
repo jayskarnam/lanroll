@@ -15,7 +15,7 @@ final class PinnedTransport: NSObject, Transport, URLSessionDelegate {
         address: NasAddress, fingerprint: Fingerprint, identity: @escaping () -> SecIdentity?,
         protocolClasses: [AnyClass]? = nil
     ) {
-        base = "https://\(address.description)"
+        base = "https://\(address.description())"
         self.fingerprint = fingerprint
         self.identity = identity
         super.init()

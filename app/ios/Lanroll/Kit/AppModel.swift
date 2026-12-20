@@ -25,7 +25,7 @@ struct ShownSheet: Identifiable, Equatable {
         qrText = RecoverySheetQr(address: address, fingerprint: sheet.nasFingerprint, code: sheet.code).encode()
         code = sheet.code.grouped()
         fingerprint = sheet.nasFingerprint.grouped()
-        self.address = address.description
+        self.address = address.description()
     }
 }
 
@@ -67,7 +67,7 @@ final class AppModel: ObservableObject {
     }
 
     /// First pairing with the admin page's QR. Shows the recovery sheet for a person's first phone.
-    func pair(_ code: ScannedCodePairing, deviceName: String) async {
+    func pair(_ code: ScannedCode.Pairing, deviceName: String) async {
         await run {
             let phone = try self.newPhone(named: deviceName)
             let client = self.client(code.address, code.fingerprint, paired: false)
@@ -96,15 +96,15 @@ final class AppModel: ObservableObject {
         await run {
             let status = try await self.client(address, fingerprint, paired: false).pairStatus(requestId: request.requestId)
             switch status {
-            case let approved as PairStatusApproved:
+            case let approved as PairStatus.Approved:
                 try self.finishPairing(
                     address: address, fingerprint: fingerprint, deviceId: approved.deviceId, userId: approved.userId,
                     name: deviceName, certificate: approved.clientCert)
                 settled = true
-            case is PairStatusDenied:
+            case is PairStatus.Denied:
                 self.error = "The request was declined."
                 settled = true
-            case is PairStatusExpired:
+            case is PairStatus.Expired:
                 self.error = "The request expired. Try again."
                 settled = true
             default:
@@ -274,7 +274,7 @@ final class AppModel: ObservableObject {
         address: NasAddress, fingerprint: Fingerprint, deviceId: String, userId: String, name: String, certificate: KotlinByteArray
     ) throws {
         try deps.identities.store(certificate: Data(kotlin: certificate))
-        let saved = PairedConfig(address: address.description, fingerprint: fingerprint.hex, deviceId: deviceId, userId: userId, deviceName: Self.clean(name))
+        let saved = PairedConfig(address: address.description(), fingerprint: fingerprint.hex, deviceId: deviceId, userId: userId, deviceName: Self.clean(name))
         try deps.config.save(saved)
         config = saved
         joinTarget = nil

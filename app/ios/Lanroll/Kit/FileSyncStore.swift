@@ -26,11 +26,11 @@ final class FileSyncStore: NSObject, SyncStore {
         defer { lock.unlock() }
         guard let e = entries[localId] else { return nil }
         switch e.state {
-        case "hashed": return ItemStateHashed(sha256: e.sha256)
-        case "uploading": return ItemStateUploading(sha256: e.sha256, uploadId: e.uploadId ?? "")
+        case "hashed": return ItemState.Hashed(sha256: e.sha256)
+        case "uploading": return ItemState.Uploading(sha256: e.sha256, uploadId: e.uploadId ?? "")
         case "uploaded":
-            return ItemStateUploaded(sha256: e.sha256, assetId: e.assetId ?? "", thumbnailsDone: e.thumbnailsDone ?? false)
-        case "deleted": return ItemStateDeletedOnNas(sha256: e.sha256)
+            return ItemState.Uploaded(sha256: e.sha256, assetId: e.assetId ?? "", thumbnailsDone: e.thumbnailsDone ?? false)
+        case "deleted": return ItemState.DeletedOnNas(sha256: e.sha256)
         default: return nil
         }
     }
@@ -38,10 +38,10 @@ final class FileSyncStore: NSObject, SyncStore {
     func put(localId: String, state: ItemState) {
         let entry: Entry
         switch state {
-        case let s as ItemStateUploading: entry = Entry(state: "uploading", sha256: s.sha256, uploadId: s.uploadId)
-        case let s as ItemStateUploaded:
+        case let s as ItemState.Uploading: entry = Entry(state: "uploading", sha256: s.sha256, uploadId: s.uploadId)
+        case let s as ItemState.Uploaded:
             entry = Entry(state: "uploaded", sha256: s.sha256, assetId: s.assetId, thumbnailsDone: s.thumbnailsDone)
-        case let s as ItemStateDeletedOnNas: entry = Entry(state: "deleted", sha256: s.sha256)
+        case let s as ItemState.DeletedOnNas: entry = Entry(state: "deleted", sha256: s.sha256)
         default: entry = Entry(state: "hashed", sha256: state.sha256)
         }
         update { $0[localId] = entry }
