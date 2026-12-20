@@ -88,6 +88,7 @@ Items in the Trash are deleted for good automatically 30 days after they were de
 | Recovery code | 160 random bits, 32 Base32 characters shown as 8 groups of 4 (`ABCD-EFGH-…`). Stored only as an Argon2id hash. |
 | Pairing QR code | JSON text: `{"v":1,"addr":"<host:port>","fpr":"<64 hex>","code":"<pairing code>","exp":<unix seconds>}` |
 | Recovery sheet QR code | Made by the app, not the server: `{"v":1,"kind":"recovery","addr":"<host:port>","fpr":"<64 hex>","code":"ABCD-EFGH-…"}`. `addr` is a hint (the NAS's address can change); `fpr` is what the new phone pins. The sheet also prints the code and the fingerprint as text. |
+| "Add a phone" QR code | Shown by a paired phone so a new phone can find and pin the NAS before asking to join: `{"v":1,"kind":"nas","addr":"<host:port>","fpr":"<64 hex>"}`. Holds no secret; the new phone still needs an approval. |
 
 ## Errors
 `{ "error": "<code>", "message": "<human text>" }` with a matching HTTP status. A `401` also carries `Connection: close`. Codes include `bad_request`, `bad_range`, `not_paired`, `offset_mismatch`, `upload_busy`, `incomplete`, `revoked`, `already_paired`, `rate_limited`, `admin_login_required`, `approval_required`, `approval_invalid`, `nonce_expired`, `secret_invalid`, `locked_out`, `not_found`, `hash_mismatch`, `too_large`, `bad_thumbnail`, `internal`. `internal` never includes details; they go to the server log.
