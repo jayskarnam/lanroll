@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins {
@@ -6,10 +7,11 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(17)
-
     // The JVM target runs the tests and coverage; Android uses it too.
-    jvm()
+    // Java 17 bytecode, built with whatever JDK 17+ is installed.
+    jvm {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
 
     val xcf = XCFramework("LanrollShared")
     listOf(iosArm64(), iosSimulatorArm64(), iosX64()).forEach {
@@ -45,4 +47,8 @@ kover {
             }
         }
     }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(17)
 }
