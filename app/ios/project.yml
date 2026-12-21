@@ -40,13 +40,26 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll.tests
+  LanrollUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: LanrollUITests
+    dependencies:
+      - target: Lanroll
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll.uitests
+        TEST_TARGET_NAME: Lanroll
 schemes:
   Lanroll:
     build:
       targets:
         Lanroll: all
         LanrollTests: [test]
+        LanrollUITests: [test]
     test:
       gatherCoverageData: true
       coverageTargets: [Lanroll]
-      targets: [LanrollTests]
+      targets: [LanrollTests, LanrollUITests]

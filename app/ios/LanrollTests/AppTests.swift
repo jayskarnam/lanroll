@@ -69,6 +69,7 @@ final class AppModelTests: XCTestCase {
     private var transport: FakeTransport!
     private var extra: (HttpRequest) -> HttpResponse? = { _ in nil }
     private var dir: URL!
+    private let photoAccess = Flag()
 
     private let cert = Data("CERT".utf8).base64EncodedString()
     private var pairingQr: String {
@@ -82,6 +83,7 @@ final class AppModelTests: XCTestCase {
         nas = FakeNas()
         photos = FakePhotos()
         dir = tempDir()
+        photoAccess.set(true)
         extra = { _ in nil }
         transport = FakeTransport { [unowned self] r in
             if let x = self.extra(r) { return x }
@@ -98,7 +100,8 @@ final class AppModelTests: XCTestCase {
             AppDependencies(
                 config: ConfigStore(url: dir.appendingPathComponent("nas.json")), keys: keys, identities: ids,
                 syncStore: FileSyncStore(url: dir.appendingPathComponent("sync.json")), photos: photos,
-                tempDir: dir.appendingPathComponent("tmp"), makeTransport: { _, _, _ in t }))
+                tempDir: dir.appendingPathComponent("tmp"), requestPhotoAccess: { [photoAccess] in photoAccess.value },
+                makeTransport: { _, _, _ in t }))
     }
 
     private func paired() async -> AppModel {
@@ -242,6 +245,19 @@ final class AppModelTests: XCTestCase {
         await m.sync()
         XCTAssertEqual(m.lastSync?.uploaded, 1, "only the one that failed is tried again")
         XCTAssertEqual(m.lastSync?.remaining, 0)
+    }
+
+    func testBackUpNowNeedsPhotoAccess() async {
+        let m = await paired()
+        photos.add("one", Data(repeating: 1, count: 10))
+        photoAccess.set(false)
+        await m.backUpNow()
+        XCTAssertNil(m.lastSync)
+        XCTAssertTrue(m.error!.contains("Settings"))
+        photoAccess.set(true)
+        m.error = nil
+        await m.backUpNow()
+        XCTAssertEqual(m.lastSync?.uploaded, 1)
     }
 
     func testSyncWithAJpegFinishesItems() async throws {

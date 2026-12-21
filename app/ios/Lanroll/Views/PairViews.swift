@@ -46,6 +46,7 @@ struct PairView: View {
                 }
                 .buttonStyle(PrimaryButton())
                 .disabled(model.busy)
+                .accessibilityIdentifier("pair-button")
             }
             .padding(20)
         }
@@ -78,6 +79,7 @@ struct JoinView: View {
                     DeviceNameField(name: $name)
                     Button("Ask to join") { Task { await model.requestJoin(nas, deviceName: name) } }
                         .buttonStyle(PrimaryButton())
+                        .accessibilityIdentifier("join-button")
                         .disabled(model.busy)
                 }
             }
@@ -126,6 +128,7 @@ struct RecoverView: View {
                     }
                     .buttonStyle(PrimaryButton())
                     .disabled(model.busy)
+                    .accessibilityIdentifier("recover-button")
                 } else {
                     Card {
                         Text("Recovery sheet").font(.headline)
@@ -134,6 +137,7 @@ struct RecoverView: View {
                     }
                     Button("Check this sheet") { Task { check = await model.checkRecovery(sheet) } }
                         .buttonStyle(PrimaryButton())
+                        .accessibilityIdentifier("check-sheet")
                         .disabled(model.busy)
                 }
             }
@@ -162,8 +166,8 @@ struct RecoverySheetView: View {
                         Label("Print or save", systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(PrimaryButton())
-                    Toggle("I've printed or saved it", isOn: $confirmed)
-                    Button("Done") { dismiss() }.disabled(!confirmed)
+                    Toggle("I've printed or saved it", isOn: $confirmed).accessibilityIdentifier("sheet-saved")
+                    Button("Done") { dismiss() }.disabled(!confirmed).accessibilityIdentifier("sheet-done")
                 }
                 .padding(20)
             }

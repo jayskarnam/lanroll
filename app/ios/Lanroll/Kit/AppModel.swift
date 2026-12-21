@@ -10,6 +10,8 @@ struct AppDependencies {
     var syncStore: FileSyncStore
     var photos: PhotoProvider
     var tempDir: URL
+    /// Asks for permission to read the photo library.
+    var requestPhotoAccess: () async -> Bool
     var makeTransport: (NasAddress, Fingerprint, @escaping () -> SecIdentity?) -> Transport
 }
 
@@ -184,6 +186,15 @@ final class AppModel: ObservableObject {
 
     /// Asks a running sync to pause after the current chunk.
     func stopSync() { stop.set(true) }
+
+    /// The "Back up now" button: asks for photo access first.
+    func backUpNow() async {
+        guard await deps.requestPhotoAccess() else {
+            error = "Allow Lanroll to read your photos in Settings to back them up."
+            return
+        }
+        await sync()
+    }
 
     // MARK: Library and Trash
 

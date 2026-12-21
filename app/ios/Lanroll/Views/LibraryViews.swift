@@ -32,6 +32,7 @@ struct LibraryView: View {
                 LazyVGrid(columns: columns, spacing: 2) {
                     ForEach(assets, id: \.id) { asset in
                         NavigationLink(value: asset) { Thumb(asset: asset).aspectRatio(1, contentMode: .fit) }
+                            .accessibilityIdentifier("asset-\(asset.id)")
                             .onAppear { if asset == assets.last { Task { await more() } } }
                     }
                 }
@@ -77,6 +78,7 @@ struct AssetView: View {
             Text(asset.takenAt.map { date($0.int64Value).short } ?? "").font(.footnote).foregroundStyle(.secondary)
             Button("Delete from NAS", role: .destructive) { confirm = true }
                 .buttonStyle(PrimaryButton(color: Palette.red))
+                .accessibilityIdentifier("delete-button")
         }
         .padding(20)
         .navigationTitle(asset.filename)

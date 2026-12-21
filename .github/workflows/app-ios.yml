@@ -32,6 +32,8 @@ jobs:
         run: ./gradlew --no-daemon :shared:assembleLanrollSharedReleaseXCFramework
       - name: Build, test and check coverage
         run: app/ios/build.sh
+      - name: Walk every screen against the mock NAS
+        run: app/ios/screens.sh
       - name: Show errors
         if: failure()
-        run: grep -E "error:|failed" app/ios/build/xcodebuild.log | head -80 || true
+        run: grep -hE "error:|failed" app/ios/build/xcodebuild.log app/ios/build/screens.log 2>/dev/null | head -80 || true

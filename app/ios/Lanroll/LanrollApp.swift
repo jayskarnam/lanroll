@@ -10,6 +10,12 @@ struct LanrollApp: App {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Lanroll", isDirectory: true)
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        #if DEBUG
+            if DemoMode.isOn {
+                _model = StateObject(wrappedValue: AppModel(DemoMode.dependencies()))
+                return
+            }
+        #endif
         let model = AppModel(
             AppDependencies(
                 config: ConfigStore(url: support.appendingPathComponent("nas.json")),
@@ -18,6 +24,7 @@ struct LanrollApp: App {
                 syncStore: FileSyncStore(url: support.appendingPathComponent("sync.json")),
                 photos: PhotoLibrary(),
                 tempDir: FileManager.default.temporaryDirectory.appendingPathComponent("lanroll-upload", isDirectory: true),
+                requestPhotoAccess: { await PhotoLibrary.requestAccess() },
                 makeTransport: { PinnedTransport(address: $0, fingerprint: $1, identity: $2) }))
         _model = StateObject(wrappedValue: model)
         BackgroundSync.register(model)

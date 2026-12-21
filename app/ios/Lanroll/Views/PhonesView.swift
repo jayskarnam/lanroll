@@ -21,6 +21,7 @@ struct PhonesView: View {
                                 HStack {
                                     Button("Approve (Face ID)") { Task { if await model.approve(r) { await reload() } } }
                                         .buttonStyle(.borderedProminent)
+                                        .accessibilityIdentifier("approve-button")
                                     Button("Deny", role: .destructive) { Task { if await model.deny(r) { await reload() } } }
                                         .buttonStyle(.bordered)
                                 }
@@ -41,6 +42,7 @@ struct PhonesView: View {
                         }
                     }
                     Button { showQr = true } label: { Label("Add a phone", systemImage: "plus") }
+                        .accessibilityIdentifier("add-phone")
                 }
                 if !activity.isEmpty {
                     Section("Recent activity") {

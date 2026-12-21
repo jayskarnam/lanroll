@@ -50,6 +50,17 @@ struct WelcomeView: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                         Button("Scan") { scanning = true }.buttonStyle(PrimaryButton())
                     }
+                    #if DEBUG
+                        if DemoMode.isOn {
+                            Card {
+                                Label("Demo NAS", systemImage: "testtube.2").font(.headline)
+                                Text("Pretend to scan a code from the built-in mock NAS.").font(.subheadline).foregroundStyle(.secondary)
+                                Button("Admin page pairing code") { use(MockNas.pairingQr) }.accessibilityIdentifier("demo-pair")
+                                Button("Another phone's code") { use(MockNas.nasQr) }.accessibilityIdentifier("demo-join")
+                                Button("Recovery sheet") { use(MockNas.recoveryQr) }.accessibilityIdentifier("demo-recover")
+                            }
+                        }
+                    #endif
                     Card {
                         Text("Or paste a code").font(.headline)
                         TextField("Pasted code", text: $pasted, axis: .vertical)

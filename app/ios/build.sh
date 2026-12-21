@@ -36,6 +36,7 @@ xcodebuild test \
   -derivedDataPath build/DerivedData \
   -resultBundlePath build/Tests.xcresult \
   -enableCodeCoverage YES \
+  -only-testing:LanrollTests \
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
   >build/xcodebuild.log 2>&1
 RC=$?

@@ -33,14 +33,9 @@ struct HomeView: View {
                     if model.syncing {
                         Button("Pause") { model.stopSync() }.buttonStyle(PrimaryButton(color: Palette.ink))
                     } else {
-                        Button("Back up now") {
-                            Task {
-                                if await PhotoLibrary.requestAccess() { await model.sync() } else {
-                                    model.error = "Allow Lanroll to read your photos in Settings to back them up."
-                                }
-                            }
-                        }
-                        .buttonStyle(PrimaryButton())
+                        Button("Back up now") { Task { await model.backUpNow() } }
+                            .buttonStyle(PrimaryButton())
+                            .accessibilityIdentifier("backup-now")
                     }
                     Card {
                         Label("Deleting a photo on this iPhone never deletes it from your NAS.", systemImage: "lock.shield")

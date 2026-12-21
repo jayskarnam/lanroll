@@ -29,7 +29,8 @@ echo "running $STAMP" >"$STATUS"
   run() { STEP=$((STEP+1)); echo; echo "== step $STEP: $*"; "$@"; }
   run ./gradlew --no-daemon :shared:iosSimulatorArm64Test &&
   run ./gradlew --no-daemon :shared:assembleLanrollSharedReleaseXCFramework &&
-  if [ -f ios/build.sh ]; then run ios/build.sh; else echo "== no iPhone app yet (ios/build.sh missing)"; fi
+  run ios/build.sh &&
+  run ios/screens.sh
   RC=$?
   echo
   echo "== exit $RC"
