@@ -2,7 +2,7 @@
 
 The NAS side of Lanroll, in Rust. Design: [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md). API: [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
 
-## What works today (M1 + M2)
+## What works today (M1–M3)
 - TLS 1.3 only, with post-quantum hybrid key exchange, on two ports: phones (`8443`) and admin (`8444`)
 - Connections from outside the home network are dropped before TLS
 - People, one-time pairing codes, phone pairing with client certificates from the NAS's own phone CA, recovery sheet for each person's first phone
@@ -13,7 +13,9 @@ The NAS side of Lanroll, in Rust. Design: [`../docs/ARCHITECTURE.md`](../docs/AR
 
 **M2:** resumable chunked uploads (up to 64 GiB per item), SHA-256 check before anything is stored, duplicate detection per person, phone-made thumbnails stored as opaque bytes, and clean-up of uploads abandoned for 7 days.
 
-Coming next: library, delete and trash (M3), approvals between phones and recovery (M4), brand adapters (M5). See the [roadmap](../README.md#roadmap).
+**M3:** browsing (paged, newest first), downloads with `Range` support, Face ID approvals signed by the phone's approval key (single-use 60-second nonces), delete to Trash, restore, purge, automatic purge after 30 days, and a hash-only record so deleted photos aren't uploaded again.
+
+Coming next: approvals between phones and recovery (M4), brand adapters (M5). See the [roadmap](../README.md#roadmap).
 
 ## Build and test
 Requires Rust (stable) plus `cmake` and `clang` (for aws-lc-rs).

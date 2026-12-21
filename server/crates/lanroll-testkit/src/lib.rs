@@ -59,6 +59,16 @@ impl Phone {
         Ok(())
     }
 
+    /// Signs one request with the approval key (what Face ID unlocks on a real phone).
+    pub fn sign_approval(&self, method: &str, path: &str, body: &[u8], nonce: &str) -> Result<String, Error> {
+        use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
+        let signer = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &self.approval.serialize_der())
+            .map_err(|e| e.to_string())?;
+        let message = lanroll_core::approvals::approval_message(method, path, body, nonce);
+        let sig = signer.sign(&aws_lc_rs::rand::SystemRandom::new(), &message).map_err(|e| e.to_string())?;
+        Ok(B64.encode(sig.as_ref()))
+    }
+
     /// A client that presents this phone's certificate.
     pub fn client(&self, addr: SocketAddr, pin: Fingerprint) -> Result<Client, Error> {
         let cert = self.cert.clone().ok_or("phone is not paired")?;
