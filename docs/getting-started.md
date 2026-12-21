@@ -11,10 +11,11 @@ Always work from the latest release unless you are changing Lanroll itself. Rele
 ```sh
 git clone https://github.com/jayskarnam/lanroll.git
 cd lanroll
-git checkout "$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | head -n 1)"
+release="$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | head -n 1)"
+git checkout "${release:-main}"
 ```
 
-The last line checks out the newest release tag, skipping pre-releases such as `v0.2.0-rc.1`. Each release's notes are on the repository's Releases page and in [`CHANGELOG.md`](../CHANGELOG.md). Contributors fork the repository and branch from `main` instead (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
+The last two lines check out the newest release tag, skipping pre-releases such as `v0.2.0-rc.1`. Until the first release is published there is no tag, so they stay on `main`. Each release's notes are on the repository's Releases page and in [`CHANGELOG.md`](../CHANGELOG.md). Contributors fork the repository and branch from `main` instead (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
 ## 2. Build and test
 
