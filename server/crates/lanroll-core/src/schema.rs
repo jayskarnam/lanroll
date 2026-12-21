@@ -40,6 +40,33 @@ CREATE TABLE audit (
 );
 ";
 
+const V2: &str = "
+CREATE TABLE assets (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id),
+    sha256     BLOB NOT NULL,
+    size       INTEGER NOT NULL,
+    kind       TEXT NOT NULL,
+    filename   TEXT NOT NULL,
+    taken_at   INTEGER,
+    created_at INTEGER NOT NULL,
+    trashed_at INTEGER,
+    UNIQUE (user_id, sha256)
+);
+CREATE INDEX assets_user_taken ON assets(user_id, taken_at);
+CREATE TABLE uploads (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id),
+    sha256     BLOB NOT NULL,
+    size       INTEGER NOT NULL,
+    kind       TEXT NOT NULL,
+    filename   TEXT NOT NULL,
+    taken_at   INTEGER,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, sha256)
+);
+";
+
 /// Brings the database up to the latest schema version.
 pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     conn.pragma_update(None, "foreign_keys", true)?;
@@ -48,6 +75,10 @@ pub fn migrate(conn: &Connection) -> Result<(), CoreError> {
     if version < 1 {
         conn.execute_batch(V1)?;
         conn.pragma_update(None, "user_version", 1)?;
+    }
+    if version < 2 {
+        conn.execute_batch(V2)?;
+        conn.pragma_update(None, "user_version", 2)?;
     }
     Ok(())
 }

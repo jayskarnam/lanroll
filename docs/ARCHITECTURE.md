@@ -77,7 +77,8 @@ Prefer well-maintained crates from the RustCrypto, rustls and tokio ecosystems. 
 ### Data on the NAS
 | What | Where | Notes |
 |---|---|---|
-| Photos and videos | `<store>/users/<user-id>/objects/<sha256-prefix>/<sha256>` | Content-addressed per user, written once |
+| Photos and videos | `<store>/users/<user-id>/objects/<sha256-prefix>/<sha256>` | Content-addressed per user, written once, `0600` |
+| Uploads in progress | `<store>/users/<user-id>/uploads/<upload-id>.part` | Bytes received so far; moved into `objects/` once the hash checks out |
 | Thumbnails | `<store>/users/<user-id>/thumbs/<asset-id>-<size>.jpg` | Opaque bytes from the phone |
 | Trash | `<store>/users/<user-id>/trash/` | Purged after 30 days |
 | Database | `<store>/lanroll.db` | Users, paired phones, asset list, trash, audit log, recovery hashes |

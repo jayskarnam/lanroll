@@ -187,12 +187,14 @@ impl App {
         let lan = Arc::new(adapter.lan_subnets()?);
         let keys = keys_dir(&config.store);
         let identity = NasIdentity::load(&keys)?;
-        let core = Arc::new(Core::open(
-            &config.store.join("lanroll.db"),
-            PhoneCa::load(&keys)?,
-            identity.fingerprint(),
-            clock.clone(),
-        )?);
+        let core = Arc::new(
+            Core::open(&config.store.join("lanroll.db"), PhoneCa::load(&keys)?, identity.fingerprint(), clock.clone())?
+                .with_storage(config.store.clone()),
+        );
+        let purged = core.purge_stale_uploads()?;
+        if purged > 0 {
+            tracing::info!(purged, "removed unfinished uploads older than 7 days");
+        }
         let phone_tls = lanroll_tls::phone_server_config(&identity, &PhoneCa::load(&keys)?, core.clone())?;
         let admin_tls = lanroll_tls::admin_server_config(&identity)?;
         let auth: Arc<dyn lanroll_adapter_api::AdminAuthenticator> = Arc::from(adapter.admin_auth());
@@ -218,9 +220,33 @@ impl App {
         let admin = TcpListener::bind(self.config.admin_listen).await?;
         let running = Running { phone_addr: phone.local_addr()?, admin_addr: admin.local_addr()? };
         tracing::info!(phone = %running.phone_addr, admin = %running.admin_addr, "listening");
+        tokio::spawn(housekeeping(self.core.clone(), HOUSEKEEPING_INTERVAL, shutdown.clone()));
         tokio::spawn(serve(phone, self.phone_tls, self.phone_router, self.lan.clone(), shutdown.clone()));
         tokio::spawn(serve(admin, self.admin_tls, self.admin_router, self.lan, shutdown));
         Ok(running)
+    }
+}
+
+/// How often unfinished uploads are cleaned up.
+pub const HOUSEKEEPING_INTERVAL: Duration = Duration::from_secs(60 * 60);
+
+/// Runs periodic clean-up until `shutdown` is true.
+pub async fn housekeeping(core: Arc<Core>, every: Duration, mut shutdown: watch::Receiver<bool>) {
+    let mut ticker = tokio::time::interval(every);
+    ticker.tick().await;
+    loop {
+        tokio::select! {
+            _ = ticker.tick() => {
+                let core = core.clone();
+                match tokio::task::spawn_blocking(move || core.purge_stale_uploads()).await {
+                    Ok(Ok(n)) if n > 0 => tracing::info!(purged = n, "removed unfinished uploads older than 7 days"),
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => tracing::warn!(error = %e, "upload clean-up failed"),
+                    Err(e) => tracing::warn!(error = %e, "upload clean-up task failed"),
+                }
+            }
+            _ = shutdown.changed() => return,
+        }
     }
 }
 
