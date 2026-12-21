@@ -1,0 +1,124 @@
+name: release
+
+# Publishes a release when a vX.Y.Z tag is pushed. See RELEASING.md.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  IMAGE: ghcr.io/jayskarnam/lanroll
+
+jobs:
+  version:
+    name: tag matches server/Cargo.toml
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          crate=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' server/Cargo.toml)
+          if [ "$tag" != "$crate" ]; then
+            echo "::error::tag v$tag does not match server/Cargo.toml version $crate"; exit 1
+          fi
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+          case "$tag" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
+
+  checks:
+    name: server checks
+    needs: version
+    uses: ./.github/workflows/server.yml
+
+  image:
+    name: container image (amd64, arm64)
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags
+        id: tags
+        run: |
+          tags="$IMAGE:${{ needs.version.outputs.version }}"
+          if [ "${{ needs.version.outputs.prerelease }}" = "false" ]; then tags="$tags,$IMAGE:latest"; fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/adapters/generic/package/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.licenses=MPL-2.0
+
+  binaries:
+    name: static binary and Synology package (x86_64)
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools cmake clang
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - name: Build
+        run: cargo build --release --locked -p lanroll-server --target x86_64-unknown-linux-musl
+      - name: Package
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-musl/release/lanroll-server "dist/lanroll-server-$v-x86_64-linux-musl"
+          adapters/synology/package/build.sh target/x86_64-unknown-linux-musl/release/lanroll-server "$v" x86_64
+          mv "lanroll-$v-x86_64.spk" dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: server/dist/
+
+  publish:
+    name: GitHub release
+    needs: [version, image, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+          path: dist
+      - name: Checksums and notes
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          (cd dist && sha256sum * > SHA256SUMS)
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on {print}' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "::error::CHANGELOG.md has no section for $v"; exit 1; fi
+          printf '\nContainer image: `ghcr.io/jayskarnam/lanroll:%s`\n' "$v" >> notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Lanroll ${{ needs.version.outputs.version }}
+          body_path: notes.md
+          prerelease: ${{ needs.version.outputs.prerelease }}
+          files: dist/*

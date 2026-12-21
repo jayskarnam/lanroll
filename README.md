@@ -2,7 +2,8 @@
 
 > **Your camera roll, on your own network.** Your photos and videos back themselves up to your own NAS as soon as you get home. No cloud, no passwords, and nobody else can get in. That includes other devices on your own Wi-Fi.
 
-**Status:** 🟡 Building the server. The server is feature-complete (M1–M5): pairing, uploads, library, delete and Trash, phone approvals and recovery, the admin page, and adapters for Synology, QNAP, TrueNAS and Unraid (beta). The phone apps are next. To build and run it, see [`server/README.md`](server/README.md). All documentation is in [`docs/`](docs/README.md), starting with the spec in [`docs/DESIGN.md`](docs/DESIGN.md).
+**Status:** 🟡 Pre-release. The server is feature-complete (M1–M5) with adapters for Synology, QNAP, TrueNAS and Unraid in beta; the shared phone code is done (M6) and the iPhone app is in review (M7). No release has been published yet.
+**Docs:** start at [`docs/`](docs/README.md). To install: [Getting started](docs/getting-started.md).
 **License:** MPL-2.0
 
 ---
@@ -51,11 +52,12 @@ See [How this compares](#how-this-compares) below.
 
 | Part | Built with | Details |
 |---|---|---|
-| **`server/`** | Rust (rustls, tokio, axum) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| **`server/adapters/`** | One Rust crate per NAS brand | [`docs/NAS_ADAPTERS.md`](docs/NAS_ADAPTERS.md) |
-| **`app/ios`, `app/android`** | Swift / SwiftUI, Kotlin / Jetpack Compose | [`docs/MOBILE.md`](docs/MOBILE.md) |
-| **`app/shared`** | Kotlin Multiplatform | [`docs/MOBILE.md`](docs/MOBILE.md) |
-| Phone ↔ NAS API | HTTPS, TLS 1.3 + mTLS | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) |
+| **`server/`** | Rust (rustls, tokio, axum) | [Lanroll server](docs/server.md) |
+| **`server/adapters/`** | One Rust crate per NAS brand | [NAS onboarding](docs/nas/README.md) |
+| **`app/ios`** | Swift / SwiftUI | [iPhone app](docs/apps/ios.md) |
+| **`app/android`** | Kotlin / Jetpack Compose | [Android app](docs/apps/android.md) |
+| **`app/shared`** | Kotlin Multiplatform | [Shared code](docs/apps/shared.md) |
+| Phone ↔ NAS API | HTTPS, TLS 1.3 + mTLS | [Interfaces](docs/nas/interfaces.md), [`docs/PROTOCOL.md`](docs/PROTOCOL.md) |
 
 ## Security in one paragraph
 
@@ -85,12 +87,13 @@ The server comes first. The phone apps start only once the server is complete an
 - [x] **M5** NAS adapters: Synology, QNAP, TrueNAS, Unraid (beta until each passes the conformance suite on real hardware)
 
 **Phone apps** (after the server)
-- [ ] **M6** Shared Kotlin Multiplatform module: protocol client, sync engine, recovery-sheet format
-- [ ] **M7** iPhone app
+- [x] **M6** Shared Kotlin Multiplatform module: protocol client, sync engine, recovery-sheet format
+- [ ] **M7** iPhone app (in review)
 - [ ] **M8** Android app
 
 **Release**
 - [ ] **M9** Security review and adversarial testing
+- [ ] **v1.0.0** First stable release ([`RELEASING.md`](RELEASING.md))
 
 ## Open decisions
 
@@ -113,7 +116,7 @@ If you want a full photo gallery, use Immich or Ente. Lanroll focuses only on **
 
 ## Contributing
 
-Contributions are welcome, especially **adapters for more NAS brands**. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md). If you're an AI coding agent, read [`AGENTS.md`](AGENTS.md) first.
+Contributions are welcome, especially **adapters for more NAS brands** ([Adding a NAS brand](docs/nas/extending.md#adding-a-nas-brand)). Start with [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). If you're an AI coding agent, read [`AGENTS.md`](AGENTS.md) first.
 
 ## License
 

@@ -1,19 +1,20 @@
-# Lanroll with the generic adapter.
+# Lanroll with the generic adapter. Full steps: docs/nas/linux.md
 #
 # 1. Copy config.example.toml to ./config/lanroll.toml and edit it
 #    (store = "/srv/lanroll", your home network, admin password hash).
 #    sudo mkdir -p /srv/lanroll && sudo chown 10001:10001 /srv/lanroll
-# 2. docker compose run --rm lanroll init --config /config/lanroll.toml
-# 3. docker compose up -d
+# 2. docker compose pull
+# 3. docker compose run --rm lanroll init --config /config/lanroll.toml
+# 4. docker compose up -d
+#
+# The image is the latest release. To run an image you built yourself, tag it
+# ghcr.io/jayskarnam/lanroll:latest (see docs/nas/extending.md).
 #
 # Host networking lets the server see real phone addresses, which it needs
 # to refuse anything outside your home network.
 services:
   lanroll:
-    image: lanroll:latest
-    build:
-      context: ../../..
-      dockerfile: adapters/generic/package/Dockerfile
+    image: ghcr.io/jayskarnam/lanroll:latest
     network_mode: host
     restart: unless-stopped
     read_only: true

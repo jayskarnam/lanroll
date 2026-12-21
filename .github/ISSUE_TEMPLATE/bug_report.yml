@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in Lanroll doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Don't paste keys, codes, recovery sheets or photo filenames. Lanroll's logs are safe to share.
+  - type: input
+    id: version
+    attributes: { label: Lanroll version, placeholder: "0.1.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Server on Synology, Server on QNAP, Server on TrueNAS, Server on Unraid, Server on Linux, iPhone app, Android app, Documentation]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, and what you expected }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+  - type: textarea
+    id: log
+    attributes: { label: Server log, render: text }

@@ -1,0 +1,20 @@
+name: NAS support
+description: Ask for, or offer to build, an adapter for a NAS that isn't supported.
+labels: [adapter]
+body:
+  - type: input
+    id: nas
+    attributes: { label: NAS brand, model and OS version }
+    validations: { required: true }
+  - type: textarea
+    id: shares
+    attributes:
+      label: How it shares folders
+      description: Where its share settings live and which services (SMB, NFS, WebDAV, its own apps) can expose folders. Links to the vendor's developer docs help.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can run the conformance suite on this NAS
+        - label: I'd like to write the adapter (see docs/nas/extending.md)
