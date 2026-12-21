@@ -21,7 +21,7 @@ TLS 1.3 only, and the phone must present the client certificate it got when it p
 | Approvals | Hand out a single-use nonce for an approval signature | `POST /v1/approval/nonce` |
 | Phones | List the person's phones, remove one, see recent security events | `GET /v1/devices`, `DELETE /v1/devices/{id}`, `GET /v1/activity` |
 | Uploads | Start, send in chunks, resume, and finish an upload; duplicates are detected by SHA-256 | `POST /v1/uploads`, `PATCH`/`HEAD /v1/uploads/{id}`, `POST /v1/uploads/{id}/complete` |
-| Library | Browse newest first, read details, download originals, store and read thumbnails, delete to the Trash | `GET /v1/assets`, `GET /v1/assets/{id}`, `/original`, `PUT`/`GET /thumbnail/{s\|m}`, `DELETE /v1/assets/{id}` |
+| Library | Browse newest first, read details, download originals, store and read thumbnails, delete to the Trash | `GET /v1/assets`, `GET /v1/assets/{id}`, `/original`, `PUT`/`GET /thumbnail/{size}` (`s` or `m`), `DELETE /v1/assets/{id}` |
 | Trash | List, restore, purge for good | `GET /v1/trash`, `POST /v1/trash/{id}/restore`, `POST /v1/trash/purge` |
 
 Five requests work without a client certificate, because the phone doesn't have one yet: `pair`, `pair/request`, `pair/status`, `recover/check` and `recover`. They are rate-limited and, for recovery, locked out after 5 tries an hour.
