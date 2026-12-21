@@ -42,11 +42,11 @@ sealed class ItemState {
     val finished: Boolean get() = this is DeletedOnNas || (this is Uploaded && thumbnailsDone)
 }
 
-/** Persists [ItemState]s. Implemented natively (a small database file). */
+/** Persists [ItemState]s. Implemented natively (a small file); calls are quick and local. */
 interface SyncStore {
-    suspend fun get(localId: String): ItemState?
-    suspend fun put(localId: String, state: ItemState)
-    suspend fun remove(localId: String)
+    fun get(localId: String): ItemState?
+    fun put(localId: String, state: ItemState)
+    fun remove(localId: String)
 }
 
 /** What one sync run did. */

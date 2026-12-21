@@ -3,7 +3,8 @@
 # Before installing:
 # 1. Create a dataset that is NOT shared, e.g. tank/apps/lanroll
 #    (/mnt/tank/apps/lanroll). Don't put an SMB or NFS share on it or above it.
-# 2. Copy lanroll-shares.sh into it and add the Cron Job described in that file.
+# 2. Put lanroll-shares.sh in a root-owned folder, /mnt/tank/apps/lanroll-shares,
+#    NOT in the dataset above, and add the Cron Job described in that file.
 # 3. Put your config at /mnt/tank/apps/lanroll/config/lanroll.toml
 #    (start from truenas.toml in this folder).
 services:
@@ -18,3 +19,6 @@ services:
     command: ["start", "--config", "/data/config/lanroll.toml"]
     volumes:
       - /mnt/tank/apps/lanroll:/data
+      # The share list written by root's cron job. Read-only: the app must
+      # never be able to change what root runs or writes.
+      - /mnt/tank/apps/lanroll-shares:/shares:ro

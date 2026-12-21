@@ -9,7 +9,8 @@ LOG="$LOGS/run-$STAMP.log"
 STATUS="$LOGS/status.txt"
 echo "running $STAMP" >"$STATUS"
 
-{
+# A subshell, so its `exit` ends only the logged part and the result is still written.
+(
   echo "== $(date)  $(sw_vers -productName) $(sw_vers -productVersion) $(uname -m)"
   xcodebuild -version
   xcrun simctl list runtimes | grep -i ios
@@ -29,12 +30,13 @@ echo "running $STAMP" >"$STATUS"
   run() { STEP=$((STEP+1)); echo; echo "== step $STEP: $*"; "$@"; }
   run ./gradlew --no-daemon :shared:iosSimulatorArm64Test &&
   run ./gradlew --no-daemon :shared:assembleLanrollSharedReleaseXCFramework &&
-  if [ -f ios/build.sh ]; then run ios/build.sh; else echo "== no iPhone app yet (ios/build.sh missing)"; fi
+  run ios/build.sh &&
+  run ios/screens.sh
   RC=$?
   echo
   echo "== exit $RC"
   exit $RC
-} >"$LOG" 2>&1
+) >"$LOG" 2>&1
 RC=$?
 
 if [ $RC -eq 0 ]; then RESULT="PASS"; else RESULT="FAIL (exit $RC)"; fi

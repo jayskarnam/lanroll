@@ -1,0 +1,39 @@
+name: app-ios
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app-ios.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/app-ios.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iPhone app (build, tests, coverage)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Use the newest Xcode on the runner
+        run: |
+          latest=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+      - name: Build the shared framework
+        working-directory: app
+        run: ./gradlew --no-daemon :shared:assembleLanrollSharedReleaseXCFramework
+      - name: Build, test and check coverage
+        run: app/ios/build.sh
+      - name: Walk every screen against the mock NAS
+        run: app/ios/screens.sh
+      - name: Show errors
+        if: failure()
+        run: grep -hE "error:|failed" app/ios/build/xcodebuild.log app/ios/build/screens.log 2>/dev/null | head -80 || true

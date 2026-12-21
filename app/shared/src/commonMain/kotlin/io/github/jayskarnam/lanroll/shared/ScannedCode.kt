@@ -16,8 +16,12 @@ sealed class ScannedCode {
     /** The QR on a printed recovery sheet. */
     data class Recovery(val sheet: RecoverySheetQr) : ScannedCode()
 
+    /** Shown by a paired phone so a new phone can find and pin the NAS, then ask to join. */
+    data class Nas(val qr: NasQr) : ScannedCode()
+
     companion object {
         /** Parses a scanned QR. Anything that isn't a Lanroll code is a [FormatException]. */
+        @Throws(FormatException::class)
         fun parse(text: String): ScannedCode {
             val o = Js.obj(text)
             if (o.longOrNull("v") != 1L) throw FormatException("not a Lanroll code (or a newer version)")
@@ -35,6 +39,7 @@ sealed class ScannedCode {
                         code = RecoveryCode.parse(o.string("code")),
                     ),
                 )
+                NasQr.KIND -> Nas(NasQr(NasAddress.parse(o.string("addr")), Fingerprint.parse(o.string("fpr"))))
                 else -> throw FormatException("unknown Lanroll code")
             }
         }
@@ -56,5 +61,17 @@ data class RecoverySheetQr(val address: NasAddress, val fingerprint: Fingerprint
 
     companion object {
         const val KIND = "recovery"
+    }
+}
+
+/**
+ * Shown on a paired phone ("Add a phone"): `{"v":1,"kind":"nas","addr":"<host:port>","fpr":"<64 hex>"}`.
+ * Holds no secret; the new phone still needs a paired phone to approve it.
+ */
+data class NasQr(val address: NasAddress, val fingerprint: Fingerprint) {
+    fun encode(): String = Js.encode(mapOf("v" to 1, "kind" to KIND, "addr" to address.toString(), "fpr" to fingerprint.hex))
+
+    companion object {
+        const val KIND = "nas"
     }
 }

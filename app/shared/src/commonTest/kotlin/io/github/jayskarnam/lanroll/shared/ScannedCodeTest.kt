@@ -29,6 +29,13 @@ class ScannedCodeTest {
     }
 
     @Test
+    fun nasQrRoundTrips() {
+        val qr = NasQr(NasAddress("192.168.1.10", 8443), Fingerprint.parse(FPR))
+        assertEquals(ScannedCode.Nas(qr), ScannedCode.parse(qr.encode()))
+        assertFailsWith<FormatException> { ScannedCode.parse("""{"v":1,"kind":"nas","addr":"x"}""") }
+    }
+
+    @Test
     fun rejectsAnythingElse() {
         for (bad in listOf(
             "https://example.com",
