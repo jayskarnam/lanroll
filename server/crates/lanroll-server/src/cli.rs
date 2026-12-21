@@ -3,6 +3,7 @@
 //! ```text
 //! lanroll-server init --config /etc/lanroll/config.toml
 //! lanroll-server serve --config /etc/lanroll/config.toml
+//! lanroll-server start --config /etc/lanroll/config.toml   (init, then serve; for containers)
 //! lanroll-server hash-password            (reads the password from stdin)
 //! ```
 
@@ -18,6 +19,8 @@ pub enum Command {
     Init(PathBuf),
     /// Run the server.
     Serve(PathBuf),
+    /// `init` (safe to repeat) and then `serve`, for containers that run one command.
+    Start(PathBuf),
     /// Print an Argon2id hash of a password read from stdin.
     HashPassword,
     /// Print usage.
@@ -28,6 +31,7 @@ pub enum Command {
 pub const USAGE: &str = "usage:
   lanroll-server init  --config <file>   set up the photo store, keys and database
   lanroll-server serve --config <file>   run the server
+  lanroll-server start --config <file>   init (safe to repeat), then serve
   lanroll-server hash-password           hash an admin password read from stdin
 ";
 
@@ -44,6 +48,7 @@ pub fn parse(args: &[String]) -> Result<Command, ServerError> {
         [cmd, rest @ ..] => match cmd.as_str() {
             "init" => Ok(Command::Init(config_arg(rest)?)),
             "serve" => Ok(Command::Serve(config_arg(rest)?)),
+            "start" => Ok(Command::Start(config_arg(rest)?)),
             "hash-password" if rest.is_empty() => Ok(Command::HashPassword),
             "help" | "--help" | "-h" => Ok(Command::Help),
             other => Err(ServerError::Config(format!("unknown command `{other}`"))),
@@ -77,6 +82,6 @@ pub fn run_sync(command: &Command, stdin: &mut dyn BufRead, out: &mut dyn Write)
             writeln!(out, "NAS key fingerprint: {fingerprint}")?;
             Ok(0)
         }
-        Command::Serve(_) => Err(ServerError::Config("serve must be run from main".into())),
+        Command::Serve(_) | Command::Start(_) => Err(ServerError::Config("serve must be run from main".into())),
     }
 }

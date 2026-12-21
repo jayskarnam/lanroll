@@ -1,0 +1,16 @@
+# Lanroll on Synology DSM. Edit lan_subnets, phone_address and the admin password
+# hash, then restart the package in Package Center.
+
+# /var/packages/lanroll/var is DSM's private package folder (/volumeN/@appdata/lanroll).
+# It is never a shared folder. Don't move the store into a shared folder.
+store = "/var/packages/lanroll/var/store"
+phone_listen = "0.0.0.0:8443"
+admin_listen = "0.0.0.0:8444"
+phone_address = "REPLACE-WITH-NAS-IP:8443"
+adapter = "synology"
+
+[synology]
+lan_subnets = ["192.168.1.0/24"]
+admin_user = "admin"
+# sudo /var/packages/lanroll/target/bin/lanroll-server hash-password
+admin_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE$ME"

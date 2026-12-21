@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs as the package user after install. Writes a config on first install only.
+set -eu
+CONF="${SYNOPKG_PKGVAR}/lanroll.toml"
+if [ ! -f "$CONF" ]; then
+    cp "${SYNOPKG_PKGDEST}/share/lanroll.toml.in" "$CONF"
+    chmod 0600 "$CONF"
+fi
+exit 0

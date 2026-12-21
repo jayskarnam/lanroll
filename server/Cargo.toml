@@ -9,6 +9,10 @@ members = [
     "crates/lanroll-server",
     "crates/lanroll-testkit",
     "adapters/generic",
+    "adapters/synology",
+    "adapters/qnap",
+    "adapters/truenas",
+    "adapters/unraid",
 ]
 
 [workspace.package]
@@ -27,6 +31,10 @@ lanroll-admin = { path = "crates/lanroll-admin" }
 lanroll-server = { path = "crates/lanroll-server" }
 lanroll-testkit = { path = "crates/lanroll-testkit" }
 lanroll-adapter-generic = { path = "adapters/generic" }
+lanroll-adapter-synology = { path = "adapters/synology" }
+lanroll-adapter-qnap = { path = "adapters/qnap" }
+lanroll-adapter-truenas = { path = "adapters/truenas" }
+lanroll-adapter-unraid = { path = "adapters/unraid" }
 
 argon2 = { version = "0.6", features = ["password-hash", "alloc"] }
 axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio", "http1"] }

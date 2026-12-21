@@ -107,6 +107,7 @@ fn cli_parses_commands() {
     assert_eq!(parse(&s(&["init", "--config", "a.toml"])).ok(), Some(Command::Init("a.toml".into())));
     assert_eq!(parse(&s(&["serve", "--config", "b.toml"])).ok(), Some(Command::Serve("b.toml".into())));
     assert_eq!(parse(&s(&["hash-password"])).ok(), Some(Command::HashPassword));
+    assert_eq!(parse(&s(&["start", "--config", "c.toml"])).ok(), Some(Command::Start("c.toml".into())));
     for bad in [&["init"][..], &["serve", "--cfg", "x"], &["hash-password", "x"], &["explode"]] {
         assert!(parse(&s(bad)).is_err(), "{bad:?}");
     }
@@ -131,7 +132,8 @@ fn cli_runs_help_hash_and_init() -> TestResult {
     let mut out = Vec::new();
     run_sync(&Command::Init(path.clone()), &mut Cursor::new(""), &mut out)?;
     assert!(String::from_utf8(out)?.contains("NAS key fingerprint"));
-    assert!(run_sync(&Command::Serve(path), &mut Cursor::new(""), &mut Vec::new()).is_err());
+    assert!(run_sync(&Command::Serve(path.clone()), &mut Cursor::new(""), &mut Vec::new()).is_err());
+    assert!(run_sync(&Command::Start(path), &mut Cursor::new(""), &mut Vec::new()).is_err());
     Ok(())
 }
 
@@ -196,5 +198,36 @@ fn start_up_discards_week_old_unfinished_uploads() -> TestResult {
     clock.advance(lanroll_core::library::UPLOAD_TTL_SECS + 1);
     let app = App::start(config, adapter.as_ref(), clock)?;
     assert!(matches!(app.core().upload_state(&upload_id.0, &upload_id.1), Err(CoreError::NotFound)));
+    Ok(())
+}
+
+#[test]
+fn brand_adapters_come_before_generic() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let brands = "\n[synology]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n\
+        [qnap]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n\
+        [truenas]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nshares_snapshot = \"/nope/s.json\"\n\
+        [unraid]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n";
+    let config = Config::parse(&(config_text(dir.path(), "")? + brands))?;
+    let ids: Vec<&str> = config.adapters().iter().map(|a| a.id()).collect();
+    assert_eq!(ids, ["synology", "qnap", "truenas", "unraid", "generic"]);
+    // None of the brands detects its NAS here, so generic is chosen.
+    assert!(config.select_adapter().is_ok_and(|a| a.id() == "generic"));
+    Ok(())
+}
+
+#[test]
+fn packaged_configs_parse() -> TestResult {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../adapters");
+    for (file, adapter) in [
+        ("synology/package/lanroll.toml.in", "synology"),
+        ("qnap/package/lanroll.toml.in", "qnap"),
+        ("truenas/package/truenas.toml", "truenas"),
+        ("unraid/package/unraid.toml", "unraid"),
+    ] {
+        let config = Config::load(&root.join(file))?;
+        assert_eq!(config.adapter.as_deref(), Some(adapter), "{file}");
+        assert_eq!(config.adapters().len(), 1, "{file}");
+    }
     Ok(())
 }

@@ -5,7 +5,7 @@ Lanroll runs on any NAS. Everything that differs between NAS brands lives in an 
 Want Lanroll on a NAS that isn't supported yet? Write an adapter. This page explains how.
 
 ## The interface
-Defined in `server/crates/lanroll-adapter-api`. *(Planned; names may still change before M1.)*
+Defined in `server/crates/lanroll-adapter-api`.
 
 ```rust
 pub trait NasAdapter: Send + Sync {
@@ -40,6 +40,9 @@ pub trait NasAdapter: Send + Sync {
 - Each adapter is a cargo feature of `lanroll-server` (`--features synology`). Release builds include all of them.
 - At start, the server asks every compiled-in adapter `detect()` and uses the first that says yes. `generic` always goes last.
 - The user can force one with `--adapter <id>`.
+
+### Shared building blocks
+`lanroll_adapter_generic::kit` holds the pieces every adapter needs and none of them is brand-specific: reading smb.conf and exports files, the overlap check (resolving symlinks), making the store `0700`, password sign-in, subnet checks, and `CommonConfig` with `root` (so tests can point the adapter at a fake NAS file system) and `path_map` (for adapters that run in a container and must check the folder's path on the NAS, not inside the container). Its `testing` feature adds a fixture config and an smb.conf-writing conformance harness for adapter tests.
 
 ## Rules every adapter must follow
 1. **No weakening of security.** An adapter may not open ports to the internet, change the TLS setup or skip a check. It only answers the questions in the trait.
@@ -80,7 +83,17 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 | NAS | Adapter | Status |
 |---|---|---|
 | Any Linux with Docker or systemd | `generic` | ✅ Available (passes the conformance suite) |
-| Synology DSM 7+ | `synology` | Planned |
-| QNAP QTS / QuTS hero | `qnap` | Planned |
-| TrueNAS SCALE | `truenas` | Planned |
-| Unraid | `unraid` | Planned |
+| Synology DSM 7+ | `synology` | 🧪 Beta: passes the suite on a simulated DSM file system; needs a real-hardware run |
+| QNAP QTS 5 / QuTS hero | `qnap` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
+| TrueNAS 24.10+ (SCALE) | `truenas` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
+| Unraid 6.12+ | `unraid` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
+
+### How each brand adapter decides a folder is private
+| Adapter | Store location | Share sources it checks |
+|---|---|---|
+| `synology` | `/volumeN/@…` (the package uses `/volumeN/@appdata/lanroll`); any other folder on a volume is a DSM shared folder and is refused | `/etc/samba/smb.share.conf`, `/etc/samba/smb.conf`, `/etc/exports` |
+| `qnap` | `/share/<VOL>_DATA/.…` (the package uses `.lanroll`); any other folder on a data volume is a shared folder and is refused | `/etc/config/smb.conf`, `/etc/exports` |
+| `truenas` | Inside a pool dataset, `/mnt/<pool>/<dataset>/…` | A JSON snapshot of the middleware's SMB and NFS shares, written every 5 min by a root cron job; missing or >15 min old = refuse |
+| `unraid` | Inside a user share whose `shareExport` and `shareExportNFS` are both `-` | `/boot/config/shares/<share>.cfg`, `/boot/config/smb-extra.conf`; unassigned/remote disks are refused |
+
+All four brand adapters currently sign the admin in with Lanroll's own Argon2id password, like `generic`. Using each NAS's own admin login needs calls to the NAS's local web API and is an open item for the maintainer.

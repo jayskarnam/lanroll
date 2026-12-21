@@ -9,14 +9,10 @@
 //! If a share file exists but can't be read, the folder is treated as unsafe.
 #![forbid(unsafe_code)]
 
-use std::fs;
-use std::io::ErrorKind;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use argon2::{Argon2, PasswordVerifier};
 use ipnet::IpNet;
-use lanroll_adapter_api::{AdapterError, AdminAuthenticator, NasAdapter, ServiceAccount, is_local_network};
+use lanroll_adapter_api::{AdapterError, AdminAuthenticator, NasAdapter, ServiceAccount};
 use serde::Deserialize;
 
 /// Settings for the generic adapter (the `[generic]` table in the server config).
@@ -69,53 +65,9 @@ impl GenericAdapter {
     }
 }
 
-/// Reads a share config file. Missing means "no shares of this kind";
-/// any other error means we can't tell, which is unsafe.
-fn read_share_file(path: &Path) -> Result<Option<String>, AdapterError> {
-    match fs::read_to_string(path) {
-        Ok(s) => Ok(Some(s)),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(AdapterError::CannotVerify(format!("{}: {e}", path.display()))),
-    }
-}
-
-/// `path = ...` values from an smb.conf.
-pub fn parse_smb_paths(conf: &str) -> Vec<PathBuf> {
-    conf.lines()
-        .map(str::trim)
-        .filter(|l| !l.starts_with('#') && !l.starts_with(';'))
-        .filter_map(|l| l.split_once('='))
-        .filter(|(k, _)| k.trim().eq_ignore_ascii_case("path"))
-        .map(|(_, v)| PathBuf::from(v.trim().trim_matches('"')))
-        .filter(|p| !p.as_os_str().is_empty())
-        .collect()
-}
-
-/// Exported paths from an `/etc/exports` file.
-pub fn parse_nfs_exports(exports: &str) -> Vec<PathBuf> {
-    exports
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .filter_map(|l| {
-            if let Some(rest) = l.strip_prefix('"') {
-                rest.split_once('"').map(|(p, _)| p.to_string())
-            } else {
-                l.split_whitespace().next().map(str::to_string)
-            }
-        })
-        .map(PathBuf::from)
-        .collect()
-}
-
-fn canonical(p: &Path) -> PathBuf {
-    fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
-}
-
-/// True if `a` and `b` overlap (either contains the other).
-fn overlaps(a: &Path, b: &Path) -> bool {
-    a.starts_with(b) || b.starts_with(a)
-}
+pub mod kit;
+use kit::{PasswordAuth, canonical, check_shares, read_share_file};
+pub use kit::{parse_nfs_exports, parse_smb_paths};
 
 impl NasAdapter for GenericAdapter {
     fn id(&self) -> &'static str {
@@ -130,27 +82,8 @@ impl NasAdapter for GenericAdapter {
         Ok(self.config.storage_roots.iter().filter(|p| p.is_dir()).cloned().collect())
     }
 
-    fn ensure_service_account(&self) -> Result<ServiceAccount, AdapterError> {
-        Ok(ServiceAccount {
-            name: self.config.account_name.clone(),
-            uid: rustix::process::getuid().as_raw(),
-            gid: rustix::process::getgid().as_raw(),
-        })
-    }
-
     fn secure_store(&self, path: &Path, account: &ServiceAccount) -> Result<(), AdapterError> {
-        fs::create_dir_all(path)?;
-        let meta = fs::metadata(path)?;
-        if meta.uid() != account.uid || meta.gid() != account.gid {
-            std::os::unix::fs::chown(path, Some(account.uid), Some(account.gid))
-                .map_err(|e| AdapterError::Permissions(format!("cannot give the store to {}: {e}", account.name)))?;
-        }
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
-        let meta = fs::metadata(path)?;
-        if meta.permissions().mode() & 0o777 != 0o700 {
-            return Err(AdapterError::Permissions("store mode is not 0700".into()));
-        }
-        Ok(())
+        kit::secure_dir(path, account)
     }
 
     fn verify_not_shared(&self, path: &Path) -> Result<(), AdapterError> {
@@ -164,46 +97,20 @@ impl NasAdapter for GenericAdapter {
         }
         shared.extend(self.config.extra_shared_paths.iter().map(|p| ("configured".to_string(), p.clone())));
 
-        for (kind, share) in shared {
-            if overlaps(&store, &canonical(&share)) {
-                return Err(AdapterError::Shared { share: format!("{kind}:{}", share.display()) });
-            }
-        }
-        Ok(())
+        check_shares(&store, &shared)
     }
 
     fn admin_auth(&self) -> Box<dyn AdminAuthenticator> {
-        Box::new(PasswordAuth { user: self.config.admin_user.clone(), phc: self.config.admin_password_hash.clone() })
+        Box::new(PasswordAuth::new(&self.config.admin_user, &self.config.admin_password_hash))
     }
 
     fn lan_subnets(&self) -> Result<Vec<IpNet>, AdapterError> {
-        if self.config.lan_subnets.is_empty() {
-            return Err(AdapterError::Config("lan_subnets must list your home network".into()));
-        }
-        if let Some(bad) = self.config.lan_subnets.iter().find(|n| !is_local_network(n)) {
-            return Err(AdapterError::Config(format!("{bad} is not a home network")));
-        }
-        Ok(self.config.lan_subnets.clone())
+        kit::checked_subnets(&self.config.lan_subnets)
     }
-}
 
-struct PasswordAuth {
-    user: String,
-    phc: String,
-}
-
-impl AdminAuthenticator for PasswordAuth {
-    fn verify(&self, username: &str, password: &str) -> Result<bool, AdapterError> {
-        // Always run the hash so a wrong username takes as long as a wrong password.
-        let password_ok = Argon2::default().verify_password(password.as_bytes(), self.phc.as_str()).is_ok();
-        let user_ok = subtle_eq(username.as_bytes(), self.user.as_bytes());
-        Ok(password_ok && user_ok)
+    fn ensure_service_account(&self) -> Result<ServiceAccount, AdapterError> {
+        Ok(kit::current_account(&self.config.account_name))
     }
-}
-
-fn subtle_eq(a: &[u8], b: &[u8]) -> bool {
-    use subtle::ConstantTimeEq;
-    a.len() == b.len() && bool::from(a.ct_eq(b))
 }
 
 #[cfg(test)]

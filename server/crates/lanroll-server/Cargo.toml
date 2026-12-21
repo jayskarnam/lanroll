@@ -13,8 +13,13 @@ name = "lanroll-server"
 path = "src/main.rs"
 
 [features]
-default = ["generic"]
+# Release builds include every adapter; each is a feature so ports can trim.
+default = ["generic", "synology", "qnap", "truenas", "unraid"]
 generic = ["dep:lanroll-adapter-generic"]
+synology = ["dep:lanroll-adapter-synology"]
+qnap = ["dep:lanroll-adapter-qnap"]
+truenas = ["dep:lanroll-adapter-truenas"]
+unraid = ["dep:lanroll-adapter-unraid"]
 
 [dependencies]
 axum = { workspace = true }
@@ -23,6 +28,10 @@ hyper-util = { workspace = true }
 ipnet = { workspace = true }
 lanroll-adapter-api = { workspace = true }
 lanroll-adapter-generic = { workspace = true, optional = true }
+lanroll-adapter-qnap = { workspace = true, optional = true }
+lanroll-adapter-synology = { workspace = true, optional = true }
+lanroll-adapter-truenas = { workspace = true, optional = true }
+lanroll-adapter-unraid = { workspace = true, optional = true }
 lanroll-admin = { workspace = true }
 lanroll-api = { workspace = true }
 lanroll-core = { workspace = true }

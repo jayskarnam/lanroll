@@ -713,6 +713,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "lanroll-adapter-qnap"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "lanroll-adapter-api",
+ "lanroll-adapter-generic",
+ "serde",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "lanroll-adapter-synology"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "lanroll-adapter-api",
+ "lanroll-adapter-generic",
+ "serde",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "lanroll-adapter-truenas"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "lanroll-adapter-api",
+ "lanroll-adapter-generic",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "lanroll-adapter-unraid"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "lanroll-adapter-api",
+ "lanroll-adapter-generic",
+ "serde",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "lanroll-admin"
 version = "0.1.0"
 dependencies = [
@@ -782,6 +831,10 @@ dependencies = [
  "ipnet",
  "lanroll-adapter-api",
  "lanroll-adapter-generic",
+ "lanroll-adapter-qnap",
+ "lanroll-adapter-synology",
+ "lanroll-adapter-truenas",
+ "lanroll-adapter-unraid",
  "lanroll-admin",
  "lanroll-api",
  "lanroll-core",

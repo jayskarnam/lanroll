@@ -1,0 +1,29 @@
+#!/bin/sh
+# DSM package control script. DSM 7 runs it as the package's own user.
+BIN="${SYNOPKG_PKGDEST}/bin/lanroll-server"
+CONF="${SYNOPKG_PKGVAR}/lanroll.toml"
+PID="${SYNOPKG_PKGVAR}/lanroll.pid"
+LOG="${SYNOPKG_PKGVAR}/lanroll.log"
+
+running() { [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
+
+case "$1" in
+    start)
+        running && exit 0
+        # `init` is safe to repeat: it keeps an existing NAS key and database.
+        "$BIN" init --config "$CONF" >>"$LOG" 2>&1 || exit 1
+        "$BIN" serve --config "$CONF" >>"$LOG" 2>&1 &
+        echo $! >"$PID"
+        ;;
+    stop)
+        running && kill "$(cat "$PID")"
+        rm -f "$PID"
+        ;;
+    status)
+        running && exit 0 || exit 3
+        ;;
+    log)
+        echo "$LOG"
+        ;;
+esac
+exit 0
