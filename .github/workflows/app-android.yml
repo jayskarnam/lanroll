@@ -1,0 +1,35 @@
+name: app-android
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "dev/**", "server/**", ".github/workflows/app-android.yml"]
+  pull_request:
+    paths: ["app/**", "dev/**", "server/**", ".github/workflows/app-android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android app (build, tests, coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start a simulated NAS (the real server)
+        run: LANROLL_SIM_MODE=native dev/sim-nas.sh start
+      - name: Test (also against the simulated NAS), check coverage, lint and build
+        working-directory: app
+        run: |
+          LANROLL_SIM_QR="$(../dev/sim-nas.sh code --new)" ./gradlew --no-daemon \
+            :android:testDebugUnitTest :android:koverVerifyDebug :android:lintDebug :android:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lanroll-debug-apk
+          path: app/android/build/outputs/apk/debug/android-debug.apk

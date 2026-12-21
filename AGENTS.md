@@ -24,7 +24,8 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | `RELEASING.md`, `CHANGELOG.md` | Versioning, release steps, what changed | Before a release; add to `CHANGELOG.md` in any user-visible PR |
 | `SECURITY.md` | How to report a vulnerability | — |
 | `server/` | Rust workspace for the NAS service ([`server/README.md`](server/README.md)) | Before building or running the server |
-| `app/` *(not created yet)* | `shared/` (Kotlin Multiplatform), `ios/` (Swift), `android/` (Kotlin) | — |
+| `app/` | `shared/` (Kotlin Multiplatform), `ios/` (Swift), `android/` (Kotlin) | Before building or running the apps |
+| `dev/` | `sim-nas.sh`, a simulated NAS for trying the apps | When testing an app by hand |
 
 **Stack:** Rust server (rustls, tokio, axum, RustCrypto), native Swift and Kotlin apps with shared Kotlin Multiplatform logic, one adapter crate per NAS brand. Don't switch languages or frameworks without a new ADR.
 

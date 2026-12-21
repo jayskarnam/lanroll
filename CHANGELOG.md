@@ -10,6 +10,8 @@ All notable changes to Lanroll are listed here. The format follows [Keep a Chang
 - NAS adapters (M5): Synology, QNAP, TrueNAS and Unraid (beta), with packaging; shared adapter kit and conformance suite.
 - Shared phone code (M6): Kotlin Multiplatform API client, backup engine, code and QR formats.
 - iPhone app (M7): pairing, backup, library, Trash, phones and approvals, joining and recovery; mock NAS for demo mode and UI tests.
+- Android app (M8): pairing, automatic backup, library with saving originals, Trash, phones and approvals, joining and recovery.
+- `dev/sim-nas.sh`: a simulated NAS (the real server with throwaway storage) for trying the apps.
 - Documentation: introduction, getting started, NAS onboarding with a page per NAS, interfaces, extending and testing, release process.
 
 ### Security

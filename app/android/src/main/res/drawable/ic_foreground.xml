@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A photo going up into a drive. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M54,30 L68,46 H59 V60 H49 V46 H40 Z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M36,64 H72 A4,4 0 0 1 76,68 V74 A4,4 0 0 1 72,78 H36 A4,4 0 0 1 32,74 V68 A4,4 0 0 1 36,64 Z M67,68.5 A2.5,2.5 0 1 0 67,73.5 A2.5,2.5 0 1 0 67,68.5 Z" />
+</vector>
