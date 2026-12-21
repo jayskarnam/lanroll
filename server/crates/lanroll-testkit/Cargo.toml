@@ -1,0 +1,22 @@
+[package]
+name = "lanroll-testkit"
+description = "Test helpers: a simulated phone with its own keys and a pinned TLS client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+lanroll-tls = { workspace = true }
+rcgen = { workspace = true }
+rustls = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }

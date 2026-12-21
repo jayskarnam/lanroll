@@ -1,0 +1,26 @@
+# systemd unit for running Lanroll directly on a Linux NAS.
+# Install the binary to /usr/local/bin and the config to /etc/lanroll/lanroll.toml,
+# then: sudo -u lanroll lanroll-server init --config /etc/lanroll/lanroll.toml
+[Unit]
+Description=Lanroll photo backup server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lanroll
+Group=lanroll
+ExecStart=/usr/local/bin/lanroll-server serve --config /etc/lanroll/lanroll.toml
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+ReadWritePaths=/srv/lanroll
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

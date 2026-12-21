@@ -1,0 +1,56 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server.yml"]
+  pull_request:
+    paths: ["server/**", ".github/workflows/server.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: server
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: fmt, clippy, tests, coverage ≥ 95%
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-audit
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests and coverage (fails below 95% lines)
+        run: >
+          cargo llvm-cov --workspace --fail-under-lines 95
+          --ignore-filename-regex '(crates/lanroll-server/src/main\.rs|/tests/|/tests\.rs)'
+          --lcov --output-path lcov.info
+      - name: Coverage summary
+        run: cargo llvm-cov report --summary-only --ignore-filename-regex '(crates/lanroll-server/src/main\.rs|/tests/|/tests\.rs)'
+      - name: Dependency audit
+        run: cargo audit
+
+  docker:
+    name: generic adapter image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        working-directory: .
+        run: docker build -f server/adapters/generic/package/Dockerfile -t lanroll:ci server

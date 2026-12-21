@@ -1,0 +1,157 @@
+use std::io::Cursor;
+use std::net::SocketAddr;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::sync::Arc;
+
+use super::cli::{Command, parse, run_sync};
+use super::*;
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn config_text(dir: &Path, extra: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let hash = lanroll_core::secret::argon2_hash("admin-password-123")?;
+    Ok(format!(
+        "store = \"{store}\"\nphone_listen = \"127.0.0.1:0\"\nadmin_listen = \"127.0.0.1:0\"\nphone_address = \"192.168.1.10:8443\"\n{extra}\n\
+         [generic]\nlan_subnets = [\"127.0.0.0/8\"]\nsmb_conf = \"{d}/smb.conf\"\nnfs_exports = \"{d}/exports\"\nadmin_user = \"admin\"\nadmin_password_hash = \"{hash}\"\n",
+        store = dir.join("store").display(),
+        d = dir.display(),
+    ))
+}
+
+#[test]
+fn config_parses_with_defaults_and_rejects_unknown_fields() -> TestResult {
+    let c = Config::parse("store = \"/s\"\nphone_address = \"[fd00::1]:8443\"")?;
+    assert_eq!(c.phone_listen, SocketAddr::from(([0, 0, 0, 0], 8443)));
+    assert_eq!(c.admin_listen, SocketAddr::from(([0, 0, 0, 0], 8444)));
+    assert_eq!(c.host(), "fd00::1");
+    assert!(c.adapters().is_empty());
+    assert!(matches!(c.select_adapter(), Err(ServerError::Adapter(_))));
+    assert_eq!(Config::parse("store = \"/s\"\nphone_address = \"nas\"")?.host(), "nas");
+    assert!(matches!(Config::parse("store = \"/s\"\nphone_address = \"x\"\nwhat = 1"), Err(ServerError::Config(_))));
+    assert!(matches!(Config::load(Path::new("/nonexistent/lanroll.toml")), Err(ServerError::Config(_))));
+    Ok(())
+}
+
+#[test]
+fn init_is_idempotent_and_start_succeeds() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, config_text(dir.path(), "adapter = \"generic\"")?)?;
+    let config = Config::load(&path)?;
+    let adapter = config.select_adapter()?;
+    let fpr1 = init(&config, adapter.as_ref())?;
+    let fpr2 = init(&config, adapter.as_ref())?;
+    assert_eq!(fpr1, fpr2, "re-running init must keep the same NAS key");
+    let store = dir.path().join("store");
+    for (p, want) in [
+        (store.clone(), 0o700),
+        (store.join("keys"), 0o700),
+        (store.join("lanroll.db"), 0o600),
+        (store.join("keys/nas.key"), 0o600),
+    ] {
+        assert_eq!(std::fs::metadata(&p)?.permissions().mode() & 0o777, want, "{}", p.display());
+    }
+    let app = App::start(config, adapter.as_ref(), Arc::new(lanroll_core::SystemClock))?;
+    assert_eq!(app.core().nas_fingerprint().to_hex(), fpr1);
+    assert!(format!("{app:?}").contains("App"));
+    Ok(())
+}
+
+#[test]
+fn refuses_shared_or_unsafe_store() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let config = Config::parse(&config_text(dir.path(), "")?)?;
+    let adapter = config.select_adapter()?;
+
+    // Start before init: no keys yet.
+    std::fs::create_dir_all(dir.path().join("store"))?;
+    std::fs::set_permissions(dir.path().join("store"), std::fs::Permissions::from_mode(0o700))?;
+    assert!(matches!(
+        App::start(config.clone(), adapter.as_ref(), Arc::new(lanroll_core::SystemClock)),
+        Err(ServerError::Tls(_))
+    ));
+
+    init(&config, adapter.as_ref())?;
+
+    // Loosened permissions block start-up.
+    std::fs::set_permissions(dir.path().join("store"), std::fs::Permissions::from_mode(0o755))?;
+    let err = App::start(config.clone(), adapter.as_ref(), Arc::new(lanroll_core::SystemClock)).err();
+    assert!(matches!(err, Some(ServerError::Adapter(AdapterError::Permissions(_)))));
+    std::fs::set_permissions(dir.path().join("store"), std::fs::Permissions::from_mode(0o700))?;
+
+    // A Samba share over the store blocks both init and start-up.
+    std::fs::write(dir.path().join("smb.conf"), format!("[p]\npath = {}\n", dir.path().display()))?;
+    assert!(matches!(init(&config, adapter.as_ref()), Err(ServerError::Adapter(AdapterError::Shared { .. }))));
+    let err = App::start(config, adapter.as_ref(), Arc::new(lanroll_core::SystemClock)).err();
+    assert!(matches!(err, Some(ServerError::Adapter(AdapterError::Shared { .. }))));
+    Ok(())
+}
+
+#[test]
+fn home_network_check_handles_mapped_addresses() -> TestResult {
+    let lan: Vec<IpNet> = vec!["192.168.1.0/24".parse()?, "fd00::/8".parse()?];
+    assert!(is_home(&"192.168.1.7:1".parse()?, &lan));
+    assert!(is_home(&"[::ffff:192.168.1.7]:1".parse()?, &lan));
+    assert!(is_home(&"[fd00::5]:1".parse()?, &lan));
+    assert!(!is_home(&"192.168.2.7:1".parse()?, &lan));
+    assert!(!is_home(&"8.8.8.8:1".parse()?, &lan));
+    Ok(())
+}
+
+#[test]
+fn cli_parses_commands() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    assert_eq!(parse(&[]).ok(), Some(Command::Help));
+    assert_eq!(parse(&s(&["--help"])).ok(), Some(Command::Help));
+    assert_eq!(parse(&s(&["init", "--config", "a.toml"])).ok(), Some(Command::Init("a.toml".into())));
+    assert_eq!(parse(&s(&["serve", "--config", "b.toml"])).ok(), Some(Command::Serve("b.toml".into())));
+    assert_eq!(parse(&s(&["hash-password"])).ok(), Some(Command::HashPassword));
+    for bad in [&["init"][..], &["serve", "--cfg", "x"], &["hash-password", "x"], &["explode"]] {
+        assert!(parse(&s(bad)).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
+fn cli_runs_help_hash_and_init() -> TestResult {
+    let mut out = Vec::new();
+    assert_eq!(run_sync(&Command::Help, &mut Cursor::new(""), &mut out)?, 0);
+    assert!(String::from_utf8(out)?.contains("usage"));
+
+    let mut out = Vec::new();
+    run_sync(&Command::HashPassword, &mut Cursor::new("a long enough password\n"), &mut out)?;
+    let phc = String::from_utf8(out)?;
+    assert!(phc.starts_with("$argon2id$"));
+    assert!(lanroll_core::secret::argon2_verify("a long enough password", phc.trim()));
+    assert!(run_sync(&Command::HashPassword, &mut Cursor::new("short\n"), &mut Vec::new()).is_err());
+
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("c.toml");
+    std::fs::write(&path, config_text(dir.path(), "")?)?;
+    let mut out = Vec::new();
+    run_sync(&Command::Init(path.clone()), &mut Cursor::new(""), &mut out)?;
+    assert!(String::from_utf8(out)?.contains("NAS key fingerprint"));
+    assert!(run_sync(&Command::Serve(path), &mut Cursor::new(""), &mut Vec::new()).is_err());
+    Ok(())
+}
+
+#[test]
+fn example_config_is_valid() -> TestResult {
+    let config = Config::parse(include_str!("../../../config.example.toml"))?;
+    assert_eq!(config.phone_listen.port(), 8443);
+    assert!(config.select_adapter().is_ok_and(|a| a.id() == "generic"));
+    Ok(())
+}
+
+#[test]
+fn errors_render() {
+    for e in [
+        ServerError::Config("c".into()),
+        ServerError::Adapter(AdapterError::Config("a".into())),
+        ServerError::Tls(TlsError::InvalidPublicKey),
+        ServerError::Core(CoreError::NotFound),
+        ServerError::Io(std::io::Error::other("i")),
+    ] {
+        assert!(!e.to_string().is_empty());
+    }
+}

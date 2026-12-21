@@ -1,0 +1,16 @@
+[package]
+name = "lanroll-adapter-api"
+description = "The interface every Lanroll NAS adapter implements, plus the shared conformance suite."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ipnet = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

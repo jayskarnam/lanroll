@@ -1,0 +1,24 @@
+[package]
+name = "lanroll-core"
+description = "Lanroll's core logic: users, paired phones, pairing codes, recovery sheets, audit log."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+argon2 = { workspace = true }
+aws-lc-rs = { workspace = true }
+data-encoding = { workspace = true }
+lanroll-tls = { workspace = true }
+rusqlite = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+rcgen = { workspace = true }
+tempfile = { workspace = true }
