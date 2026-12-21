@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/jayskarnam/lanroll/security/advisories/new
+    about: Never open a public issue for a security problem. See SECURITY.md.
+  - name: Documentation
+    url: https://github.com/jayskarnam/lanroll/blob/main/docs/README.md
+    about: Getting started, NAS onboarding and the spec.

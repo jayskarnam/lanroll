@@ -9,6 +9,9 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | Path | What | Read when |
 |---|---|---|
 | `README.md` | Overview and the user-facing promises | Always |
+| `docs/README.md` | Documentation index: introduction, guides, reference, project files | Always |
+| `docs/getting-started.md`, `docs/nas/` | Install guides, one page per NAS, interfaces, extending and testing | Before changing install steps, packaging, adapters or limits |
+| `docs/server.md`, `docs/apps/` | Guides for the server and each app | Before changing how a part is built or run |
 | `docs/DESIGN.md` | Full design: components, pairing, recovery, sync, delete | Before changing behavior |
 | `docs/THREAT_MODEL.md` | Who we defend against, and what's out of scope | Before touching auth, crypto, networking, storage or delete |
 | `docs/ARCHITECTURE.md` | Code layout, Rust crates, data on disk | Before creating or moving code |
@@ -17,7 +20,8 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | `docs/MOBILE.md` | Keys, TLS and background sync on iOS/Android | Before touching `app/` |
 | `docs/adr/` | Why each major decision was made | Before proposing to change one |
 | `docs/TESTING.md` | Test levels, required security tests, 95% coverage rule | Before writing or changing any code |
-| `CONTRIBUTING.md` | PR rules | Before opening a PR |
+| `CONTRIBUTING.md` | Branches, PR rules, where docs live | Before opening a PR |
+| `RELEASING.md`, `CHANGELOG.md` | Versioning, release steps, what changed | Before a release; add to `CHANGELOG.md` in any user-visible PR |
 | `SECURITY.md` | How to report a vulnerability | — |
 | `server/` | Rust workspace for the NAS service ([`server/README.md`](server/README.md)) | Before building or running the server |
 | `app/` *(not created yet)* | `shared/` (Kotlin Multiplatform), `ios/` (Swift), `android/` (Kotlin) | — |
@@ -50,7 +54,7 @@ When a request conflicts with these rules, stop and explain the conflict instead
 ## 4. Working style
 - Make small PRs, one milestone item each (see the README roadmap).
 - Any change to auth, pairing, recovery or delete needs a matching **negative test**: an unpaired client, a revoked client, a wrong NAS key, a reused recovery code, too many attempts.
-- Update `docs/DESIGN.md` in the same PR when behavior changes, and `docs/PROTOCOL.md` when the API changes. The docs are the spec.
+- Update `docs/DESIGN.md` in the same PR when behavior changes, and `docs/PROTOCOL.md` when the API changes. The docs are the spec. Update the matching guide page too (`docs/getting-started.md`, `docs/nas/<nas>.md`, `docs/server.md`, `docs/apps/`), and add a line to `CHANGELOG.md` under Unreleased.
 - A change to a decision recorded in `docs/adr/` needs a new ADR, not an edit to the old one.
 - Rust: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` must pass.
 - **Line coverage MUST stay at 95% or higher** (`cargo llvm-cov --workspace --fail-under-lines 95`) and must not drop in any PR. Every required security test in `docs/TESTING.md` must exist.

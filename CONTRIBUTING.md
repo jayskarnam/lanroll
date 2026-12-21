@@ -10,11 +10,18 @@ Thanks for helping. Lanroll protects people's private photos, so a few rules mat
 ## Ways to help
 | You want to… | Start here |
 |---|---|
-| Add support for a NAS | [`docs/NAS_ADAPTERS.md`](docs/NAS_ADAPTERS.md#adding-a-new-nas-step-by-step) |
-| Work on the server (Rust) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Work on the apps (Swift / Kotlin) | [`docs/MOBILE.md`](docs/MOBILE.md) |
-| Change the API | [`docs/PROTOCOL.md`](docs/PROTOCOL.md), plus a matching update to `DESIGN.md` |
+| Set up a development copy | [Getting started](docs/getting-started.md) |
+| Add support for a NAS | [Adding a NAS brand](docs/nas/extending.md#adding-a-nas-brand) |
+| Work on the server (Rust) | [Lanroll server](docs/server.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Work on the apps (Swift / Kotlin) | [iPhone app](docs/apps/ios.md), [Android app](docs/apps/android.md), [Shared code](docs/apps/shared.md) |
+| Change or add an API | [Adding an API](docs/nas/extending.md#adding-an-api), [`docs/PROTOCOL.md`](docs/PROTOCOL.md) |
 | Propose a big design change | Write a new ADR in [`docs/adr/`](docs/adr/) |
+
+## Branches and workflow
+- Fork the repository and branch from `main`. Name branches after what they do: `fix/upload-resume`, `feat/qnap-build`, `docs/nas-pages`.
+- `main` is always releasable: it must build and pass every check. Releases are tags on `main` (and on `release/X.Y` branches for fixes to an older release); see [`RELEASING.md`](RELEASING.md).
+- Open a pull request against `main` and fill in the template. Every pull request needs passing CI and a maintainer's review; changes to auth, crypto, TLS, pairing, recovery, delete or adapters need the maintainer specifically.
+- Add a line to [`CHANGELOG.md`](CHANGELOG.md) under **Unreleased** for anything a user or NAS installer would notice.
 
 ## Pull requests
 - Keep them small: one roadmap item or one fix each.
@@ -23,6 +30,9 @@ Thanks for helping. Lanroll protects people's private photos, so a few rules mat
 - Server code: `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test` must pass. No `unsafe`.
 - **Coverage must stay at 95% or higher and must not drop.** See [`docs/TESTING.md`](docs/TESTING.md).
 - Commit messages in the imperative mood ("Add pairing endpoint").
+
+## Documentation
+The docs are the spec, and they live next to the code. A pull request that changes behaviour updates the matching page in the same pull request: [`docs/README.md`](docs/README.md) lists every page and what it owns. Guides (getting started, NAS pages) say how to do things; reference documents (`DESIGN.md`, `PROTOCOL.md`, `NAS_ADAPTERS.md`) define what is true, and win when the two disagree.
 
 ## Security rules
 The full list is in [`AGENTS.md`](AGENTS.md#3-security-rules-must--must-not). It applies to humans too. In short: TLS 1.3 with mutual authentication only, keys stay in hardware, no home-made crypto, no internet exposure, deletes go through the trash, and nothing sensitive in logs.

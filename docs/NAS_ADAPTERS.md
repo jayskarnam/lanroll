@@ -2,7 +2,7 @@
 
 Lanroll runs on any NAS. Everything that differs between NAS brands lives in an **adapter**: a separate Rust crate under `server/adapters/<name>/` that implements one trait. The core server never contains brand-specific code.
 
-Want Lanroll on a NAS that isn't supported yet? Write an adapter. This page explains how.
+This page is the specification: the trait, the rules and the conformance suite. For installing on each NAS see [NAS onboarding](nas/README.md); for a step-by-step guide to writing an adapter see [Adding a NAS brand](nas/extending.md#adding-a-nas-brand).
 
 ## The interface
 Defined in `server/crates/lanroll-adapter-api`.
@@ -75,9 +75,9 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 2. Add a cargo feature for it in `lanroll-server` and register it in the adapter list (before `generic`).
 3. Implement the trait. Start from `generic` and change only what your NAS does differently: usually `detect`, `storage_candidates`, `verify_not_shared` and `admin_auth`.
 4. Add packaging under `package/`.
-5. Write `README.md` in your adapter folder: supported models and OS versions, how to install, known limits.
+5. Write `docs/nas/<your-nas>.md` modelled on the existing NAS pages (supported setup, how the adapter works, install, files, upgrade, troubleshooting, limits), and a short `README.md` in your adapter folder that links to it.
 6. Run the conformance suite on the real NAS (or its official VM) and paste the output into your PR.
-7. Add a row to the supported-NAS table in the main README.
+7. Add a row to the supported-NAS tables here and in [`nas/README.md`](nas/README.md), and a job in the release workflow that builds its package.
 
 ## Supported NAS
 | NAS | Adapter | Status |
@@ -93,7 +93,7 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 |---|---|---|
 | `synology` | `/volumeN/@…` (the package uses `/volumeN/@appdata/lanroll`); any other folder on a volume is a DSM shared folder and is refused | `/etc/samba/smb.share.conf`, `/etc/samba/smb.conf`, `/etc/exports` |
 | `qnap` | `/share/<VOL>_DATA/.…` (the package uses `.lanroll`); any other folder on a data volume is a shared folder and is refused | `/etc/config/smb.conf`, `/etc/exports` |
-| `truenas` | Inside a pool dataset, `/mnt/<pool>/<dataset>/…` | A JSON snapshot of the middleware's SMB and NFS shares, written every 5 min by a root cron job; missing or >15 min old = refuse |
+| `truenas` | Inside a pool dataset, `/mnt/<pool>/<dataset>/…` | A JSON snapshot of the middleware's SMB and NFS shares, written every 5 min by a root cron job into a root-owned folder the app mounts read-only; missing or >15 min old = refuse |
 | `unraid` | Inside a user share whose `shareExport` and `shareExportNFS` are both `-` | `/boot/config/shares/<share>.cfg`, `/boot/config/smb-extra.conf`; unassigned/remote disks are refused |
 
 All four brand adapters currently sign the admin in with Lanroll's own Argon2id password, like `generic`. Using each NAS's own admin login needs calls to the NAS's local web API and is an open item for the maintainer.

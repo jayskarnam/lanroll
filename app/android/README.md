@@ -1,5 +1,3 @@
-# Android app (M8)
+# Android app (M8, not started)
 
-Kotlin and Jetpack Compose, Android 10+ (API 29). Uses the shared module directly.
-
-Native parts (see [`docs/MOBILE.md`](../../docs/MOBILE.md)): Android Keystore keys (StrongBox when present), OkHttp with the client certificate and the pinned NAS key, MediaStore reading and thumbnails, WorkManager sync.
+Kotlin and Jetpack Compose, Android 10 (API 29) or newer, using the shared module directly. Planned design: [`docs/apps/android.md`](../../docs/apps/android.md).
