@@ -1,4 +1,5 @@
-# Lanroll on TrueNAS. The app sees the dataset /mnt/tank/apps/lanroll as /data.
+# Lanroll on TrueNAS. The app sees the dataset /mnt/tank/apps/lanroll as /data,
+# and the root-owned folder /mnt/tank/apps/lanroll-shares as /shares (read-only).
 store = "/data/store"
 phone_listen = "0.0.0.0:8443"
 admin_listen = "0.0.0.0:8444"
@@ -7,7 +8,7 @@ adapter = "truenas"
 
 [truenas]
 lan_subnets = ["192.168.1.0/24"]
-shares_snapshot = "/data/shares.json"
+shares_snapshot = "/shares/shares.json"
 admin_user = "admin"
 # docker run --rm -i ghcr.io/jayskarnam/lanroll hash-password
 admin_password_hash = "$argon2id$v=19$m=19456,t=2,p=1$REPLACE$ME"
