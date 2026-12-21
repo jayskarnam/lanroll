@@ -9,7 +9,8 @@ LOG="$LOGS/run-$STAMP.log"
 STATUS="$LOGS/status.txt"
 echo "running $STAMP" >"$STATUS"
 
-{
+# A subshell, so its `exit` ends only the logged part and the result is still written.
+(
   echo "== $(date)  $(sw_vers -productName) $(sw_vers -productVersion) $(uname -m)"
   xcodebuild -version
   xcrun simctl list runtimes | grep -i ios
@@ -35,7 +36,7 @@ echo "running $STAMP" >"$STATUS"
   echo
   echo "== exit $RC"
   exit $RC
-} >"$LOG" 2>&1
+) >"$LOG" 2>&1
 RC=$?
 
 if [ $RC -eq 0 ]; then RESULT="PASS"; else RESULT="FAIL (exit $RC)"; fi
