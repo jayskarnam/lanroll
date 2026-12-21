@@ -39,6 +39,7 @@ hyper = { version = "1", features = ["http1", "server", "client"] }
 hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "service"] }
 ipnet = { version = "2", features = ["serde"] }
 p256 = { version = "0.14", default-features = false, features = ["std", "ecdsa"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem", "x509-parser"] }
 aws-lc-rs = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
