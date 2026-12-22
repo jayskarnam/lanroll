@@ -2,6 +2,8 @@
 
 The iPhone app pairs with the NAS, keeps the phone's two keys in the Secure Enclave, backs up new photos and videos when the phone is home, and asks for Face ID before anything dangerous. It is written in Swift and SwiftUI for iOS 17 or newer and uses the [shared code](shared.md) as a framework. Code: [`app/ios/`](../../app/ios/). Overview: [introduction](../README.md#the-phone-apps).
 
+This page is about building and testing. For the design, see [`app/ios/DESIGN.md`](../../app/ios/DESIGN.md).
+
 **Status:** milestone M7, in review. Not yet tested on a real iPhone or published to the App Store.
 
 ## What it does

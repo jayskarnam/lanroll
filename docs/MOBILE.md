@@ -12,6 +12,8 @@ app/
 
 The shared module never touches keys or opens network connections itself. It calls a `Transport` interface (`expect`/`actual`) that each app implements natively, so the hardware-backed TLS stays in platform code.
 
+Each app's use cases, starting points and design decisions, and what it doesn't do yet: [Android](../app/android/DESIGN.md), [iPhone](../app/ios/DESIGN.md), [shared code](../app/shared/DESIGN.md).
+
 ## Keys
 Each phone makes two keys at pairing time ([ADR-0005](adr/0005-two-device-keys.md)). Both are ECDSA P-256, created inside the security chip, non-exportable and tied to this device (never included in backups or device transfers).
 
@@ -32,15 +34,15 @@ Opening the app's photo browser also asks for Face ID / fingerprint (an app lock
 ## Background sync
 | | iOS | Android |
 |---|---|---|
-| Notice new photos | `PHPhotoLibraryChangeObserver` | `MediaStore` content observer |
-| Notice arriving home | Location region monitoring around home + Wi-Fi check | Network callback for the home Wi-Fi |
+| Notice new photos | `PHPhotoLibraryChangeObserver` | `WorkManager` request triggered by `MediaStore` changes |
+| Notice arriving home | Location region monitoring around home + Wi-Fi check | `WorkManager` waits for unmetered Wi-Fi; only the pinned NAS key proves it's home |
 | Run uploads | `BGProcessingTask` and background `URLSession` uploads | `WorkManager` with unmetered-network constraint |
 | Limits | iOS decides when background work runs; sync is usually within minutes, not instant | More freedom; battery-optimization settings can still delay work |
 
 Before uploading, the app always confirms the NAS by a successful TLS handshake against the pinned fingerprint. The Wi-Fi name alone is never trusted.
 
 ## Thumbnails
-The app makes small (≈256 px) and medium (≈1024 px) JPEG thumbnails with the OS's own APIs (`PHImageManager` / `ImageDecoder`, video frame extraction) and uploads them with each item. If the server returns `404` for a thumbnail, the app downloads the original, regenerates it and uploads it. See [ADR-0008](adr/0008-phone-made-thumbnails.md).
+The app makes small (≈256 px) and medium (≈1024 px) JPEG thumbnails with the OS's own APIs (`PHImageManager` / `ContentResolver.loadThumbnail`) and uploads them with each item. If the server returns `404` for a thumbnail, the app downloads the original, regenerates it and uploads it. See [ADR-0008](adr/0008-phone-made-thumbnails.md).
 
 ## Users
 Each phone belongs to one user. The app shows only that user's library. The first phone paired for a person receives that person's recovery sheet.

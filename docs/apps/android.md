@@ -2,6 +2,8 @@
 
 The Android app pairs with the NAS, keeps the phone's two keys in the Android Keystore, backs up new photos and videos when the phone is home, and asks for a fingerprint, face or PIN before anything dangerous. It is written in Kotlin and Jetpack Compose for Android 10 (API 29) or newer and uses the [shared code](shared.md) directly. Code: [`app/android/`](../../app/android/). Overview: [introduction](../README.md#the-phone-apps).
 
+This page is about building and testing. For the design, see [`app/android/DESIGN.md`](../../app/android/DESIGN.md).
+
 **Status:** milestone M8, in review. Tested on an emulator against the real server; not yet on a real phone or published to Google Play.
 
 ## What it does

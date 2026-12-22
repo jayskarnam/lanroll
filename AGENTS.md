@@ -17,6 +17,7 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 | `docs/ARCHITECTURE.md` | Code layout, Rust crates, data on disk | Before creating or moving code |
 | `docs/PROTOCOL.md` | Phone ↔ NAS API, approval signatures | Before changing any endpoint or client call |
 | `docs/NAS_ADAPTERS.md` | Adapter trait, rules, conformance suite | Before touching `server/adapters/` |
+| `app/android/DESIGN.md`, `app/ios/DESIGN.md`, `app/shared/DESIGN.md` | Design of each app: use cases, where the code starts, business logic, design decisions, known gaps | **Before touching that app** |
 | `docs/MOBILE.md` | Keys, TLS and background sync on iOS/Android | Before touching `app/` |
 | `docs/adr/` | Why each major decision was made | Before proposing to change one |
 | `docs/TESTING.md` | Test levels, required security tests, 95% coverage rule | Before writing or changing any code |
@@ -29,7 +30,7 @@ Lanroll backs up a phone's photos and videos to a NAS on the home network automa
 
 **Stack:** Rust server (rustls, tokio, axum, RustCrypto), native Swift and Kotlin apps with shared Kotlin Multiplatform logic, one adapter crate per NAS brand. Don't switch languages or frameworks without a new ADR.
 
-**Current phase: building the server (M1–M5).** The phone apps (M6–M8) start only after the server is done. Create code in the layout from `docs/ARCHITECTURE.md`. Anything not decided in `docs/DESIGN.md` or `docs/adr/` needs the maintainer: ask, don't guess.
+**Current phase: the phone apps (M6–M8).** The server (M1–M5) is done. Create code in the layout from `docs/ARCHITECTURE.md`. Anything not decided in `docs/DESIGN.md` or `docs/adr/` needs the maintainer: ask, don't guess.
 
 ## 3. Security rules (MUST / MUST NOT)
 These come from the threat model. Breaking any of them is a bug, even if the tests pass.
@@ -56,6 +57,7 @@ When a request conflicts with these rules, stop and explain the conflict instead
 - Make small PRs, one milestone item each (see the README roadmap).
 - Any change to auth, pairing, recovery or delete needs a matching **negative test**: an unpaired client, a revoked client, a wrong NAS key, a reused recovery code, too many attempts.
 - Update `docs/DESIGN.md` in the same PR when behavior changes, and `docs/PROTOCOL.md` when the API changes. The docs are the spec. Update the matching guide page too (`docs/getting-started.md`, `docs/nas/<nas>.md`, `docs/server.md`, `docs/apps/`), and add a line to `CHANGELOG.md` under Unreleased.
+- Each app's own design decisions are in the `DESIGN.md` in its folder, with an `AGENTS.md` beside it. Decisions that affect more than one part go in `docs/adr/`.
 - A change to a decision recorded in `docs/adr/` needs a new ADR, not an edit to the old one.
 - Rust: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` must pass.
 - **Line coverage MUST stay at 95% or higher** (`cargo llvm-cov --workspace --fail-under-lines 95`) and must not drop in any PR. Every required security test in `docs/TESTING.md` must exist.

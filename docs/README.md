@@ -41,7 +41,7 @@ Native apps that create the phone's keys in its security chip, pair with the NAS
 | Install Lanroll and back up your first photo | [Getting started](getting-started.md) |
 | Run Lanroll on your NAS, or add a new NAS brand | [NAS onboarding](nas/README.md) |
 | Work on the server | [Lanroll server](server.md), then [`ARCHITECTURE.md`](ARCHITECTURE.md) |
-| Work on an app | [iPhone app](apps/ios.md), [Android app](apps/android.md), [Shared code](apps/shared.md) |
+| Work on an app | Design: [iPhone](../app/ios/DESIGN.md), [Android](../app/android/DESIGN.md), [shared code](../app/shared/DESIGN.md). Guide: [iPhone](apps/ios.md), [Android](apps/android.md), [shared code](apps/shared.md) |
 | Report a security problem | [`SECURITY.md`](../SECURITY.md), never a public issue |
 | Contribute | [`CONTRIBUTING.md`](../CONTRIBUTING.md); AI agents start with [`AGENTS.md`](../AGENTS.md) |
 
@@ -67,6 +67,7 @@ Native apps that create the phone's keys in its security chip, pair with the NAS
 | [`NAS_ADAPTERS.md`](NAS_ADAPTERS.md) | The adapter trait, the rules adapters follow, the conformance suite |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Code layout, crates, data on disk |
 | [`MOBILE.md`](MOBILE.md) | Keys, TLS and background sync on iOS and Android |
+| [Android app design](../app/android/DESIGN.md), [iPhone app design](../app/ios/DESIGN.md), [shared code design](../app/shared/DESIGN.md) | Each app's use cases, where its code starts, business logic, design decisions and known gaps. They live next to the code |
 | [`TESTING.md`](TESTING.md) | Test levels, required security tests, the 95% coverage rule |
 | [`adr/`](adr/README.md) | Why each major decision was made |
 

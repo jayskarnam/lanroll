@@ -2,6 +2,8 @@
 
 The shared code is the part of the phone apps that is the same on iPhone and Android: the API client, the backup engine, and the formats of codes and QR codes. It is written once in Kotlin Multiplatform and contains no keys and no network code; each app supplies those natively. Code: [`app/shared/`](../../app/shared/). Overview: [introduction](../README.md#the-phone-apps).
 
+This page is about building and testing. For the design, see [`app/shared/DESIGN.md`](../../app/shared/DESIGN.md).
+
 **Status:** milestone M6, done (100% line coverage in its tests).
 
 ## What's in it
