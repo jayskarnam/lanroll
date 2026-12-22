@@ -1,7 +1,7 @@
 # XcodeGen spec: `xcodegen generate` writes Lanroll.xcodeproj (not checked in).
 name: Lanroll
 options:
-  bundleIdPrefix: io.github.jayskarnam
+  bundleIdPrefix: app.lanroll
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -24,7 +24,7 @@ targets:
         embed: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanroll.ios
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Lanroll/Resources/Info.plist
@@ -39,7 +39,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll.tests
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanroll.ios.tests
   LanrollUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -50,7 +50,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.jayskarnam.lanroll.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: app.lanroll.ios.uitests
         TEST_TARGET_NAME: Lanroll
 schemes:
   Lanroll:

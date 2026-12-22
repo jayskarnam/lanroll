@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Lanroll" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
+    <color name="ground">#F6F7F4</color>
+    <color name="teal">#0E6B5E</color>
+</resources>

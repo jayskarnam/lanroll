@@ -29,7 +29,7 @@ final class KeychainKeyStore: KeyStore {
     /// - Parameter hardware: Secure Enclave keys. Only the simulator (which has no
     ///   Secure Enclave) may pass false; there the keys are software keychain keys
     ///   and the approval key doesn't ask for Face ID. For development only.
-    init(tagPrefix: String = "io.github.jayskarnam.lanroll", hardware: Bool = KeychainKeyStore.onRealDevice) {
+    init(tagPrefix: String = "app.lanroll.ios", hardware: Bool = KeychainKeyStore.onRealDevice) {
         connectionTag = Data("\(tagPrefix).connection".utf8)
         approvalTag = Data("\(tagPrefix).approval".utf8)
         isHardwareBacked = hardware
