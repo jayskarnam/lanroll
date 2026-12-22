@@ -74,7 +74,9 @@ CI (`app-android.yml`) runs all of these for every pull request.
 - The recovery sheet can't be captured in a screenshot or shown in recent apps.
 
 ## Good to know
-- Background backup needs an unmetered network that Android considers working. It runs when photos are added, and at most every 15 minutes otherwise. Android can stop a background run after about 10 minutes; the next run carries on where it stopped. For a big first backup, keep the app open.
+- Backup starts by itself, even with the app closed, when the phone joins home Wi-Fi or a photo is added at home. Android's WorkManager does the waiting, so there is no service that stays running and no permanent notification. It usually starts within a minute or two; a check every 15 minutes picks up anything missed.
+- It needs unmetered Wi-Fi that Android considers working, which normally means it has internet. If someone force-stops the app in Settings, Android runs nothing until it's opened again.
+- Android can stop a background run after about 10 minutes; the next run carries on where it stopped. For a big first backup, keep the app open.
 - Android hides a photo's location from apps by default. The app asks for the location permission so that what it backs up is the untouched original.
 
 Platform details: [`MOBILE.md`](../MOBILE.md).

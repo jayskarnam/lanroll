@@ -44,6 +44,8 @@ class LanrollApplication : Application() {
                 hasPhotoAccess = photos::hasAccess,
             ),
         )
+        // Automatic backup: Android itself starts BackupWorker when the phone joins Wi-Fi or a photo is
+        // added, even if the app is closed. See BackgroundBackup for why this isn't a service of our own.
         scope.launch {
             model.state.map { it.paired }.distinctUntilChanged().collect { paired ->
                 if (paired) BackgroundBackup.start(this@LanrollApplication) else BackgroundBackup.stop(this@LanrollApplication)
