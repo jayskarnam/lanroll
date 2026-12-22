@@ -16,7 +16,7 @@
             let nas = MockNas()
             return AppDependencies(
                 config: ConfigStore(url: dir.appendingPathComponent("nas.json")),
-                keys: KeychainKeyStore(tagPrefix: "io.lanroll.ios.demo", hardware: false),
+                keys: KeychainKeyStore(tagPrefix: "app.lanroll.ios.demo", hardware: false),
                 identities: DemoIdentities(),
                 syncStore: FileSyncStore(url: dir.appendingPathComponent("sync.json")),
                 photos: DemoPhotos(),

@@ -31,6 +31,6 @@
 	<key>UIBackgroundModes</key>
 	<array><string>fetch</string><string>processing</string></array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array><string>io.lanroll.ios.sync</string></array>
+	<array><string>app.lanroll.ios.sync</string></array>
 </dict>
 </plist>
