@@ -50,6 +50,20 @@ All the logic methods are in [`AppModel`](Lanroll/Kit/AppModel.swift).
  Platform/   PhotoKit (PhotoLibrary) and background scheduling (BackgroundSync)
 ```
 
+## Which phones it works on
+Every iPhone that runs iOS 17 has a Secure Enclave, so there is one path and no hardware variants, unlike [Android](../android/DESIGN.md#which-phones-it-works-on). If the Secure Enclave isn't available, pairing stops; there is no software fallback. The approval key accepts Face ID, Touch ID or the passcode, so the iPhone needs a passcode.
+
+## What the app and the NAS check about each other
+
+| Check | When | If it fails |
+|---|---|---|
+| The NAS holds the pinned key | Every connection | Nothing is sent |
+| TLS 1.3 | Every connection | No connection |
+| The phone is paired and not revoked | Every request, by the NAS | The app asks to pair again |
+| Approval signature | Every dangerous action, by the NAS | Refused |
+| Versions and features on each side | **Never** | See Known gaps |
+| The phone's keys really are in hardware | **Only by the app** | See Known gaps |
+
 ## Business logic
 
 ### Pairing (use cases 1, 3, 4)
@@ -100,6 +114,8 @@ Changing one of these? Update this table in the same pull request. If it affects
 - **Missing thumbnails** aren't made again from the original.
 
 Also:
+- **No version or feature check.** The app and the NAS don't tell each other their version or what they support, and there are no feature flags. This has to be settled before the API first changes.
+- **The NAS trusts the app about hardware keys.** iOS has no direct way to prove to a server that a key is in the Secure Enclave.
 - "Recent activity" shows the oldest 20 events instead of the newest.
 - Originals can't be saved back to the phone (Android can).
 - Not yet tried on a real iPhone.

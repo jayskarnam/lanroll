@@ -2,6 +2,7 @@ package app.lanroll.android.platform
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.hardware.biometrics.BiometricManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
@@ -28,6 +29,13 @@ class HardwareKeys(private val context: Context) : PhoneKeys {
         // The approval key can't exist without a screen lock to unlock it.
         if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
             throw KeyException(KeyException.Reason.NO_SCREEN_LOCK)
+        }
+        // Android 10 can't protect the approval key with the PIN, only with a fingerprint or face.
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT < 30 &&
+            context.getSystemService(BiometricManager::class.java).canAuthenticate() != BiometricManager.BIOMETRIC_SUCCESS
+        ) {
+            throw KeyException(KeyException.Reason.NO_BIOMETRIC)
         }
         delete()
         try {

@@ -55,6 +55,36 @@ Android starts the app in one of two ways. Either way, `LanrollApplication` runs
 
 Screens and background backup share the same `AppModel`, so there is one set of rules and never two backups at once.
 
+## Which phones it works on
+Android phones differ far more than iPhones do, so the app checks the phone itself, not its brand or model. It checks when pairing, because that is when the keys are made.
+
+| The phone has | What happens |
+|---|---|
+| Android 9 or older | Can't install the app |
+| No screen lock | Pairing stops and asks for one. Without it, nothing could protect the approval key |
+| StrongBox (a separate security chip) | Both keys are made there. Common on newer high-end phones, optional for makers |
+| No StrongBox, but a TEE (a protected area of the main processor) | Both keys are made there |
+| Neither | **Pairing is refused.** There is no software fallback ([security rule 2](../../AGENTS.md)) |
+
+What changes with the Android version:
+
+| | Android 10 | 11 and 12 | 13 | 14 and newer |
+|---|---|---|---|---|
+| Approve dangerous actions with | Fingerprint or secure face only. Pairing asks for one to be set up | Fingerprint, face or PIN | same | same |
+| Adding a new fingerprint | Makes the approval key unusable: pair again | No effect | same | same |
+| Photo permission | All storage photos | same | Photos and videos | Can be limited to chosen photos |
+
+## What the app and the NAS check about each other
+
+| Check | When | If it fails |
+|---|---|---|
+| The NAS holds the pinned key | Every connection | Nothing is sent |
+| TLS 1.3 | Every connection | No connection |
+| The phone is paired and not revoked | Every request, by the NAS | The app deletes its keys and pairing |
+| Approval signature | Every dangerous action, by the NAS | Refused |
+| Versions and features on each side | **Never** | See Known gaps |
+| The phone's keys really are in hardware | **Only by the app** | See Known gaps |
+
 ## Business logic
 
 ### Pairing (use cases 1, 3, 4)
@@ -121,6 +151,8 @@ Decisions for this app only. Those that affect the whole product are in [`docs/a
 Changing one of these? Update this table in the same pull request. If it affects the server or the iPhone app too, write an ADR.
 
 ## Known gaps
+- **No version or feature check.** The app and the NAS don't tell each other their version or what they support, and there are no feature flags. Phones update from a store while the NAS is updated by hand, so they will drift apart. Today an app that uses something its NAS doesn't have gets a plain error. This has to be settled before the API first changes.
+- **The NAS trusts the app about hardware keys.** It accepts any valid key and can't tell that a changed app made it in software. Android can prove it (key attestation); the server doesn't ask.
 - Not yet tried on a real phone. Camera scanning, fingerprint and face unlock are untested.
 - "Restore all to this phone" isn't built. Photos are saved one at a time.
 - A thumbnail missing on the NAS isn't made again from the original, as [`MOBILE.md`](../../docs/MOBILE.md#thumbnails) asks.

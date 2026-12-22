@@ -14,6 +14,8 @@ object ErrorText {
         is KeyException -> when (e.reason) {
             KeyException.Reason.NO_SCREEN_LOCK ->
                 "Set a screen lock (PIN, pattern, password or fingerprint) in Settings first. Lanroll uses it to protect your NAS."
+            KeyException.Reason.NO_BIOMETRIC ->
+                "On Android 10, Lanroll needs a fingerprint or secure face unlock. Add one in Settings, then try again."
             KeyException.Reason.NO_SECURE_HARDWARE -> "This phone can't keep keys in secure hardware, so Lanroll can't protect your NAS from it."
             KeyException.Reason.FAILED -> "This phone couldn't make its keys. Restart it and try again."
         }

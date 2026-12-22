@@ -66,7 +66,7 @@ class PublicKeys(val connection: ByteArray, val approval: ByteArray)
 
 /** Why the phone's keys couldn't be made. */
 class KeyException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
-    enum class Reason { NO_SCREEN_LOCK, NO_SECURE_HARDWARE, FAILED }
+    enum class Reason { NO_SCREEN_LOCK, NO_BIOMETRIC, NO_SECURE_HARDWARE, FAILED }
 }
 
 /** The phone's two keys (ADR-0005). Private keys never leave the security hardware. */
