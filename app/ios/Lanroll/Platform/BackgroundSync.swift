@@ -4,7 +4,7 @@ import Foundation
 /// Lets iOS run a sync in the background, usually within minutes of the phone
 /// being on Wi-Fi and charging. iOS decides when (docs/MOBILE.md).
 enum BackgroundSync {
-    static let taskId = "io.github.jayskarnam.lanroll.sync"
+    static let taskId = "io.lanroll.ios.sync"
 
     @MainActor
     static func register(_ model: AppModel) {

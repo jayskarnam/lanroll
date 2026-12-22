@@ -26,7 +26,7 @@ cd app && ./gradlew :android:assembleDebug
 # app/android/build/outputs/apk/debug/android-debug.apk
 ```
 
-Without an Android SDK, Gradle skips this module, so the shared code and the iPhone app build as before. The debug build installs as a separate app (`….lanroll.debug`).
+Without an Android SDK, Gradle skips this module, so the shared code and the iPhone app build as before. The debug build installs as a separate app (`io.lanroll.android.debug`).
 
 ## Try it with a simulated NAS
 

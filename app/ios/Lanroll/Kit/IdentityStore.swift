@@ -17,7 +17,7 @@ enum IdentityError: Error, Equatable {
 final class KeychainIdentityStore: IdentityStore {
     private let label: String
 
-    init(label: String = "io.github.jayskarnam.lanroll.client-certificate") { self.label = label }
+    init(label: String = "io.lanroll.ios.client-certificate") { self.label = label }
 
     func store(certificate der: Data) throws {
         guard let cert = SecCertificateCreateWithData(nil, der as CFData) else { throw IdentityError.badCertificate }

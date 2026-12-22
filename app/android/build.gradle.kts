@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.jayskarnam.lanroll"
+    namespace = "io.lanroll.android"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.jayskarnam.lanroll"
+        applicationId = "io.lanroll.android"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
@@ -78,7 +78,7 @@ kover {
             // docs/TESTING.md: the gate covers the app's logic. `ui` is Compose screens and `platform`
             // is thin Android glue (Keystore, MediaStore, WorkManager) that needs a phone to run,
             // the same split as Views/ and Platform/ in the iPhone app.
-            includes { classes("io.github.jayskarnam.lanroll.kit.*") }
+            includes { classes("io.lanroll.android.kit.*") }
         }
         verify { rule { minBound(95) } }
     }

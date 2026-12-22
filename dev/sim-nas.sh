@@ -23,7 +23,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 sim=$root/dev/.sim
-app_id=io.github.jayskarnam.lanroll.debug
+app_id=io.lanroll.android.debug
 apk=$root/app/android/build/outputs/apk/debug/android-debug.apk
 name=lanroll-sim
 [ -f "$sim/env" ] && . "$sim/env"
@@ -160,7 +160,7 @@ pair() {
   need_phone
   local text; text=$(pairing_code "${1:-}")
   [ -n "$text" ] || die "no pairing code"
-  "$adb" shell am start -n "$app_id/io.github.jayskarnam.lanroll.MainActivity" \
+  "$adb" shell am start -n "$app_id/io.lanroll.android.MainActivity" \
     --es lanroll.code "$(printf %s "$text" | base64 | tr -d '\n')" >/dev/null
   say "Opened in the app. Tap \"Pair this phone\" within 5 minutes."
 }
