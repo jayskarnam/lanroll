@@ -121,7 +121,7 @@ class AppModelTest {
         assertFalse(m.state.value.syncing)
         nas.requests.clear()
         assertEquals(0, m.sync()!!.uploaded)
-        assertTrue(nas.requests.isEmpty(), "nothing is sent twice")
+        assertTrue(nas.requests.all { it.path == "/v1/info" }, "no photo is sent twice")
     }
 
     @Test fun backupPausesAndNeedsPermissionAndPairing() = runBlocking {
@@ -141,6 +141,32 @@ class AppModelTest {
         assertNull(m.sync())
         m.backUpNow()
         assertTrue("Allow Lanroll" in m.state.value.error!!)
+    }
+
+    @Test fun saysWhatToUpdateInsteadOfBackingUp() = runBlocking {
+        val m = model()
+        assertTrue(m.checkNas(), "nothing to check before pairing")
+        paired().run {
+            photos.files["a"] = byteArrayOf(1)
+            nas.on("GET /v1/info") { ok("""{"server_version":"9.0.0","api_versions":[2],"features":[]}""") }
+            nas.requests.clear()
+            assertNull(sync())
+            assertEquals(listOf("/v1/info"), nas.requests.map { it.path }, "nothing is sent")
+            assertTrue("Update Lanroll on this phone" in state.value.updateNeeded!!)
+            assertFalse(state.value.syncing)
+            nas.on("GET /v1/info") { HttpResponse.failed("down") }
+            assertFalse(checkNas(), "no answer changes nothing")
+            nas.on("GET /v1/info") { ok("""{"server_version":"9.0.1","api_versions":[1,2],"features":[]}""") }
+            assertEquals(1, sync()!!.uploaded)
+            assertNull(state.value.updateNeeded)
+            nas.on("GET /v1/info") { HttpResponse.failed("down") }
+            assertTrue(checkNas())
+            nas.on("GET /v1/info") { throw CancellationException() }
+            assertFailsWith<CancellationException> { checkNas() }
+            nas.on("GET /v1/info") { forget(); ok("""{"server_version":"9.0.0","api_versions":[2],"features":[]}""") }
+            checkNas()
+            assertNull(state.value.updateNeeded, "unpaired meanwhile")
+        }
     }
 
     @Test fun aRemovedPhoneStopsAndForgetsTheNas() = runBlocking {

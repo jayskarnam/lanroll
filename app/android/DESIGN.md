@@ -82,7 +82,7 @@ What changes with the Android version:
 | TLS 1.3 | Every connection | No connection |
 | The phone is paired and not revoked | Every request, by the NAS | The app deletes its keys and pairing |
 | Approval signature | Every dangerous action, by the NAS | Refused |
-| Versions and features on each side | **Never** | See Known gaps |
+| API version and optional features ([ADR-0010](../../docs/adr/0010-nas-info.md)) | When the app opens, and before sending a backup | Nothing is sent, and the Backup tab says whether to update the NAS or the app |
 | The phone's keys really are in hardware | **Only by the app** | See Known gaps |
 
 ## Business logic
@@ -100,7 +100,9 @@ If a saved pairing can't be used any more, the app goes back to the welcome scre
  trigger ─▶ paired, photo access, no backup running? ─no─▶ stop
                 │ yes
                 ▼
-        list photos and videos not finished yet
+        list photos and videos not finished yet ─none─▶ stop
+                ▼
+        app and NAS versions fit? ─no─▶ stop, say what to update
                 ▼
         per item: SHA-256 ─▶ ask the NAS
                 ├─ already there ────────▶ thumbnails ─▶ done
@@ -151,7 +153,6 @@ Decisions for this app only. Those that affect the whole product are in [`docs/a
 Changing one of these? Update this table in the same pull request. If it affects the server or the iPhone app too, write an ADR.
 
 ## Known gaps
-- **No version or feature check.** The app and the NAS don't tell each other their version or what they support, and there are no feature flags. Phones update from a store while the NAS is updated by hand, so they will drift apart. Today an app that uses something its NAS doesn't have gets a plain error. This has to be settled before the API first changes.
 - **The NAS trusts the app about hardware keys.** It accepts any valid key and can't tell that a changed app made it in software. Android can prove it (key attestation); the server doesn't ask.
 - Not yet tried on a real phone. Camera scanning, fingerprint and face unlock are untested.
 - "Restore all to this phone" isn't built. Photos are saved one at a time.

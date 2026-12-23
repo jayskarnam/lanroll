@@ -91,6 +91,9 @@
             let body = r.body.flatMap { try? JSONSerialization.jsonObject(with: Data(kotlin: $0)) as? [String: Any] } ?? [:]
 
             switch (r.method, parts.dropFirst().first ?? "", parts.count) {
+            case ("GET", "info", 2):
+                return json(["server_version": "demo", "api_versions": [1], "features": [String]()])
+
             case ("POST", "approval", _):
                 return json(["nonce": UUID().uuidString, "expires_in": 60])
 

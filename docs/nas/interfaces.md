@@ -17,6 +17,7 @@ TLS 1.3 only, and the phone must present the client certificate it got when it p
 
 | Group | What it does | Requests |
 |---|---|---|
+| The NAS itself | Its version, API versions and optional features, so the app can adapt or say what to update | `GET /v1/info` |
 | Pairing and recovery | Pair a first phone with a pairing code; ask to join from a new phone; approve or deny that request from a paired phone; recover with a recovery sheet | `POST /v1/pair`, `/v1/pair/request`, `GET /v1/pair/status`, `GET /v1/pair/requests`, `POST /v1/pair/approve`, `/v1/pair/deny`, `/v1/recover/check`, `/v1/recover` |
 | Approvals | Hand out a single-use nonce for an approval signature | `POST /v1/approval/nonce` |
 | Phones | List the person's phones, remove one, see recent security events | `GET /v1/devices`, `DELETE /v1/devices/{id}`, `GET /v1/activity` |

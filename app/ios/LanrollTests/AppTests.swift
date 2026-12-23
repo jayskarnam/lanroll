@@ -290,6 +290,28 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(coordinator.pending().count, 1)
     }
 
+    func testSaysWhatToUpdateInsteadOfBackingUp() async {
+        let unpaired = await model().checkNas()
+        XCTAssertTrue(unpaired)
+        let m = await paired()
+        photos.add("one", Data(repeating: 1, count: 100))
+        extra = { r in r.path == "/v1/info" ? response(200, #"{"server_version":"9.0.0","api_versions":[2],"features":[]}"#) : nil }
+        await m.sync()
+        XCTAssertNil(m.lastSync)
+        XCTAssertFalse(m.syncing)
+        XCTAssertEqual(transport.routes.last, "GET /v1/info", "nothing is sent")
+        XCTAssertTrue(m.updateNeeded!.contains("Update Lanroll on this iPhone"))
+        extra = { _ in HttpResponse.companion.failed(reason: "offline") }
+        let offline = await m.checkNas()
+        XCTAssertFalse(offline, "no answer changes nothing")
+        extra = { r in r.path == "/v1/info" ? response(200, #"{"server_version":"9.0.1","api_versions":[1,2],"features":[]}"#) : nil }
+        await m.sync()
+        XCTAssertNil(m.updateNeeded)
+        XCTAssertEqual(m.lastSync?.uploaded, 1)
+        XCTAssertTrue(ErrorText.message(compatibility: NasCompatibility.nasTooOld)!.contains("on your NAS is too old"))
+        XCTAssertNil(ErrorText.message(compatibility: NasCompatibility.ok))
+    }
+
     func testARevokedPhoneForgetsTheNas() async {
         let m = await paired()
         photos.add("one", Data(repeating: 1, count: 100))

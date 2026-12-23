@@ -26,6 +26,17 @@ The server checks the signature against the approval key on file for the calling
 
 ## Endpoints
 
+### The NAS itself
+| | Method & path | Notes |
+|---|---|---|
+| | `GET /v1/info` | `{server_version, api_versions, features}`, for example `{"server_version": "1.2.0", "api_versions": [1], "features": []}` |
+
+`features` names optional features added since the first release; everything else on this page is always there. The app ignores names it doesn't know and hides features that aren't listed. If no API version is shared, it pauses backups and says what to update. A server from before this request answers `404 not_found`, which means API version 1 and no optional features. Why: [ADR-0010](adr/0010-nas-info.md).
+
+| Feature name | Meaning |
+|---|---|
+| *(none yet)* | |
+
 ### Pairing and recovery
 | | Method & path | Body → Response |
 |---|---|---|

@@ -90,16 +90,32 @@ async fn pair_then_list_devices() -> TestResult {
     assert_eq!(json.as_array().map(Vec::len), Some(1));
     assert_eq!(json[0]["this_device"], true);
     assert_eq!(json[0]["last_seen"], e.clock.now());
+
+    let (status, json) = call(&e.router, "GET", "/v1/info", None, Some(peer(Some(fpr)))).await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        json,
+        serde_json::json!({ "server_version": env!("CARGO_PKG_VERSION"), "api_versions": [1], "features": [] })
+    );
+
+    let id = e.core.list_devices(&user.id)?[0].id.clone();
+    e.core.revoke_device(&user.id, &id)?;
+    let (status, json) = call(&e.router, "GET", "/v1/info", None, Some(peer(Some(fpr)))).await?;
+    assert_eq!((status, json["error"].as_str()), (StatusCode::UNAUTHORIZED, Some("revoked")));
+    assert_eq!(json.get("server_version"), None);
     Ok(())
 }
 
 #[tokio::test]
-async fn devices_require_a_paired_active_certificate() -> TestResult {
+async fn devices_and_info_require_a_paired_active_certificate() -> TestResult {
     let e = env()?;
     for p in [None, Some(peer(None)), Some(peer(Some(Fingerprint([1; 32]))))] {
-        let (status, json) = call(&e.router, "GET", "/v1/devices", None, p).await?;
-        assert_eq!(status, StatusCode::UNAUTHORIZED);
-        assert!(json["error"] == "not_paired" || json["error"] == "revoked");
+        for path in ["/v1/devices", "/v1/info"] {
+            let (status, json) = call(&e.router, "GET", path, None, p).await?;
+            assert_eq!(status, StatusCode::UNAUTHORIZED);
+            assert!(json["error"] == "not_paired" || json["error"] == "revoked");
+            assert_eq!(json.get("server_version"), None);
+        }
     }
     Ok(())
 }

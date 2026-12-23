@@ -2,6 +2,7 @@ package app.lanroll.android.kit
 
 import app.lanroll.shared.FormatException
 import app.lanroll.shared.LanrollException
+import app.lanroll.shared.NasCompatibility
 import app.lanroll.shared.StopReason
 import app.lanroll.shared.TransportException
 
@@ -32,6 +33,13 @@ object ErrorText {
         "not_found" -> "It's no longer on the NAS."
         "upload_busy" -> "Another upload of this file is running. It'll continue later."
         else -> "Your NAS couldn't do that ($code)."
+    }
+
+    /** What to update when the app and the NAS can't work together. */
+    fun message(compatibility: NasCompatibility): String? = when (compatibility) {
+        NasCompatibility.OK -> null
+        NasCompatibility.NAS_TOO_OLD -> "Backups are paused: Lanroll on your NAS is too old for this app. Ask whoever runs the NAS to update it."
+        NasCompatibility.APP_TOO_OLD -> "Backups are paused: this app is too old for your NAS. Update Lanroll on this phone."
     }
 
     /** Why a backup stopped, for the home screen. */

@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var lastSync: SyncSummary?
     @Published private(set) var lastSyncAt: Date?
     @Published private(set) var joinRequest: PairRequestCreated?
+    /// What to update if this app and the NAS can't work together, for the home screen.
+    @Published private(set) var updateNeeded: String?
 
     private let deps: AppDependencies
     private var joinTarget: (NasAddress, Fingerprint)?
@@ -159,9 +161,22 @@ final class AppModel: ObservableObject {
         deps.syncStore.clear()
         deps.config.clear()
         config = nil
+        updateNeeded = nil
     }
 
     // MARK: Sync
+
+    /// Asks the NAS for its version and shows whether something needs updating. Returns false only if
+    /// the NAS says they can't work together; no answer means nothing is known, so nothing changes.
+    @discardableResult
+    func checkNas() async -> Bool {
+        guard let client = pairedClient() else { return true }
+        guard let info = try? await client.nasInfo() else { return updateNeeded == nil }
+        let problem = ErrorText.message(compatibility: info.compatibility)
+        // Not if the phone was unpaired while waiting for the answer.
+        if isPaired { updateNeeded = problem }
+        return problem == nil
+    }
 
     func sync() async {
         guard let client = pairedClient(), !syncing else { return }
@@ -175,6 +190,10 @@ final class AppModel: ObservableObject {
         let coordinator = SyncCoordinator(
             engine: SyncEngine(client: client, source: source, store: deps.syncStore, chunkSize: 8 * 1024 * 1024),
             source: source, store: deps.syncStore, provider: deps.photos, tempDir: deps.tempDir)
+        // Only when there is something to send, so an idle check never wakes the network.
+        if !coordinator.pending().isEmpty {
+            guard await checkNas() else { return }
+        }
         let stop = self.stop
         let summary = await coordinator.run(
             progress: { status in Task { @MainActor [weak self] in self?.syncStatus = status } },
