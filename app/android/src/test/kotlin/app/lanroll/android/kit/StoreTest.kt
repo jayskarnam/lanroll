@@ -3,6 +3,7 @@ package app.lanroll.android.kit
 import app.lanroll.shared.FormatException
 import app.lanroll.shared.ItemState
 import app.lanroll.shared.LanrollException
+import app.lanroll.shared.NasCompatibility
 import app.lanroll.shared.StopReason
 import app.lanroll.shared.TransportException
 import kotlin.test.Test
@@ -88,6 +89,9 @@ class StoreTest {
             listOf(TransportException("x"), FormatException("x"), DamagedDownload(), IllegalStateException("secret")).map { ErrorText.message(it) }
         (codes + others).forEach { assertTrue(it.length > 15 && "secret" !in it, it) }
         assertNull(ErrorText.message(null as StopReason?))
+        assertNull(ErrorText.message(NasCompatibility.OK))
+        assertTrue("on your NAS is too old" in ErrorText.message(NasCompatibility.NAS_TOO_OLD)!!)
+        assertTrue("this app is too old" in ErrorText.message(NasCompatibility.APP_TOO_OLD)!!)
         StopReason.entries.forEach { assertNotNull(ErrorText.message(it)) }
     }
 }

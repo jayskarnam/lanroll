@@ -191,6 +191,7 @@ pub fn phone_router(api: Arc<PhoneApi>) -> Router {
     Router::new()
         .route("/v1/pair", post(pair))
         .route("/v1/devices", get(list_devices))
+        .route("/v1/info", get(info))
         .merge(uploads::routes())
         .merge(library::routes())
         .merge(phones::routes())
@@ -271,6 +272,25 @@ async fn pair(
             .recovery_sheet
             .map(|s| RecoverySheetBody { nas_fingerprint: s.nas_fingerprint, code: s.code.expose().to_string() }),
     }))
+}
+
+/// Versions of the phone API this server answers (ADR-0010).
+const API_VERSIONS: &[u32] = &[1];
+
+/// Optional features added since the first release. Everything in the first release is always there
+/// and isn't listed. Add a name here, and to PROTOCOL.md, with each new optional feature.
+const FEATURES: &[&str] = &[];
+
+#[derive(Serialize)]
+struct InfoBody {
+    server_version: &'static str,
+    api_versions: &'static [u32],
+    features: &'static [&'static str],
+}
+
+/// Only for paired phones: a stranger shouldn't learn which version runs here.
+async fn info(_: AuthedDevice) -> Json<InfoBody> {
+    Json(InfoBody { server_version: env!("CARGO_PKG_VERSION"), api_versions: API_VERSIONS, features: FEATURES })
 }
 
 #[derive(Serialize)]

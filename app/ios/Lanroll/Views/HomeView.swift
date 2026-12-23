@@ -21,11 +21,9 @@ struct HomeView: View {
                             ProgressView(value: Double(s.done), total: Double(s.total))
                             Text("\(s.done) of \(s.total)").font(.caption).foregroundStyle(.secondary)
                         }
+                        if let update = model.updateNeeded { notice(update) }
                         if let last = model.lastSync {
-                            if let note = ErrorText.message(stop: last.stopped) {
-                                Text(note).font(.subheadline).padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Palette.amberTint, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Palette.amber)
-                            }
+                            if let note = ErrorText.message(stop: last.stopped) { notice(note) }
                             Text(summary(last)).font(.footnote).foregroundStyle(.secondary)
                         }
                         if let at = model.lastSyncAt { Text("Last checked \(at.short)").font(.caption).foregroundStyle(.secondary) }
@@ -47,6 +45,11 @@ struct HomeView: View {
             .background(Palette.ground)
             .navigationTitle("Backup")
         }
+    }
+
+    private func notice(_ text: String) -> some View {
+        Text(text).font(.subheadline).padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.amberTint, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(Palette.amber)
     }
 
     private func summary(_ s: SyncSummary) -> String {

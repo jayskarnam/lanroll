@@ -76,6 +76,8 @@ data class UiState(
     /** Unix milliseconds. */
     val lastSyncAt: Long? = null,
     val backedUp: Int = 0,
+    /** What to update if this app and the NAS can't work together, for the home screen. */
+    val updateNeeded: String? = null,
     val joinRequest: PairRequestCreated? = null,
 )
 
@@ -196,7 +198,29 @@ class AppModel(private val deps: AppDependencies) {
         }
     }
 
-    /** Backs up what's new. Returns null if not paired, not allowed to read photos, or already running. */
+    /**
+     * Asks the NAS for its version and shows whether something needs updating. Returns false only if the
+     * NAS says they can't work together; no answer means nothing is known, so nothing changes.
+     */
+    suspend fun checkNas(): Boolean {
+        val client = session?.client ?: return true
+        val info = try {
+            client.nasInfo()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return state.value.updateNeeded == null
+        }
+        val problem = ErrorText.message(info.compatibility)
+        // Unpaired while waiting for the answer.
+        if (session?.client === client) mutableState.update { it.copy(updateNeeded = problem) }
+        return problem == null
+    }
+
+    /**
+     * Backs up what's new. Returns null if not paired, not allowed to read photos, already running, or
+     * the NAS and the app are too far apart.
+     */
     suspend fun sync(shouldStop: () -> Boolean = { false }): SyncSummary? {
         val client = session?.client ?: return null
         if (!deps.hasPhotoAccess() || !syncing.compareAndSet(false, true)) return null
@@ -204,11 +228,14 @@ class AppModel(private val deps: AppDependencies) {
         mutableState.update { it.copy(syncing = true) }
         try {
             val summary = withContext(Dispatchers.IO) {
-                SyncCoordinator(SyncEngine(client, deps.photos, deps.syncStore), deps.syncStore, deps.photos).run(
+                val coordinator = SyncCoordinator(SyncEngine(client, deps.photos, deps.syncStore), deps.syncStore, deps.photos)
+                // Only when there is something to send, so an idle check never wakes the network.
+                if (coordinator.pending().isNotEmpty() && !checkNas()) return@withContext null
+                coordinator.run(
                     progress = { s -> mutableState.update { it.copy(syncStatus = s, backedUp = deps.syncStore.finishedCount) } },
                     shouldStop = { stop.get() || shouldStop() },
                 )
-            }
+            } ?: return null
             if (summary.stopped == StopReason.PHONE_REMOVED) {
                 mutableState.update { it.copy(error = ErrorText.message(summary.stopped)) }
                 forget()
