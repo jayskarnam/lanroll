@@ -31,7 +31,7 @@ On DSM every top-level folder of a volume (`/volume1/photo`, `/volume1/homes`, .
 
 You need DSM's administrator account and SSH (see [Open a terminal on the NAS](README.md#open-a-terminal-on-the-nas)).
 
-1. *On your computer*, download `lanroll-<version>-x86_64.spk` from the latest release on the repository's Releases page.
+1. *On your computer*, download `lanroll-<version>-x86_64.spk` from the latest release on the repository's Releases page. If there is no release yet, [build it first](README.md#before-the-first-release).
 2. *In DSM*: Package Center → Manual Install → Browse → choose the `.spk` → Next. DSM warns that the package isn't from Synology; continue. DSM installs it and creates the settings file `/var/packages/lanroll/var/lanroll.toml` with placeholder values.
 3. *On the NAS*, as root (`sudo -i`), make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
 

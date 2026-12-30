@@ -15,7 +15,7 @@ release="$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | head -n 1)"
 git checkout "${release:-main}"
 ```
 
-The last two lines check out the newest release tag, skipping pre-releases such as `v0.2.0-rc.1`. Until the first release is published there is no tag, so they stay on `main`. Each release's notes are on the repository's Releases page and in [`CHANGELOG.md`](../CHANGELOG.md). Contributors fork the repository and branch from `main` instead (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
+The last two lines check out the newest release tag, skipping pre-releases such as `v0.2.0-rc.1`. Until the first release is published there is no tag, so they stay on `main`, and there are no ready-made files to download either: before stage 3, follow [Before the first release](nas/README.md#before-the-first-release). Each release's notes are on the repository's Releases page and in [`CHANGELOG.md`](../CHANGELOG.md). Contributors fork the repository and branch from `main` instead (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
 ## 2. Build and test
 
@@ -27,9 +27,9 @@ The repository holds the server in `server/` (Rust) and the phone apps in `app/`
 | Server coverage (must stay at 95% or more) | `cargo install cargo-llvm-cov` | `cd server && cargo llvm-cov --workspace --fail-under-lines 95` |
 | [Shared phone code](apps/shared.md) | JDK 17 or newer | `cd app && ./gradlew :shared:jvmTest :shared:koverVerify` |
 | [The iPhone app](apps/ios.md) (Mac only) | Xcode 26 or newer; XcodeGen installs itself with Homebrew | `app/ios/build.sh` (unit tests and coverage), `app/ios/screens.sh` (every screen) |
-| [The Android app](apps/android.md) | Not built yet (milestone M8) | — |
+| [The Android app](apps/android.md) | JDK 17 or newer and the Android SDK (platform 36) | `cd app && ./gradlew :android:testDebugUnitTest :android:koverVerifyDebug :android:lintDebug` |
 
-GitHub Actions runs the same checks on every pull request (`server.yml`, `app-shared.yml`, `app-ios.yml`), and a pull request can't merge unless they pass. The tests run when code is built, never on the NAS; on the NAS the server checks its own setup each time it starts instead (see [step 7](#7-tests-and-the-servers-own-checks)).
+GitHub Actions runs the same checks on every pull request (`server.yml`, `app-shared.yml`, `app-ios.yml`, `app-android.yml`), and a pull request can't merge unless they pass. The tests run when code is built, never on the NAS; on the NAS the server checks its own setup each time it starts instead (see [step 7](#7-tests-and-the-servers-own-checks)).
 
 ### Try it without a NAS
 - **Screens only:** launch the iPhone app with the `-demo` argument. It talks to a mock NAS built into debug builds ([iPhone app: demo mode](apps/ios.md#demo-mode)).

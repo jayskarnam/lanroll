@@ -15,6 +15,9 @@ All notable changes to Lanroll are listed here. The format follows [Keep a Chang
 - `dev/sim-nas.sh`: a simulated NAS (the real server with throwaway storage) for trying the apps.
 - Documentation: introduction, getting started, NAS onboarding with a page per NAS, interfaces, extending and testing, release process.
 
+### Fixed
+- Install guides: how to install before the first release is published, and how to build and test the Android app.
+
 ### Security
 - TrueNAS: the root cron job's script and its share list now live in a root-owned folder the app mounts read-only, so the app can't change what root runs.
 - Docker (Linux): the photo store is mounted at the same path inside and outside the container, so the share check compares the real path.
