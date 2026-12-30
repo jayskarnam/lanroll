@@ -11,6 +11,7 @@ All notable changes to Lanroll are listed here. The format follows [Keep a Chang
 - Shared phone code (M6): Kotlin Multiplatform API client, backup engine, code and QR formats.
 - iPhone app (M7): pairing, backup, library, Trash, phones and approvals, joining and recovery; mock NAS for demo mode and UI tests.
 - Android app (M8): pairing, automatic backup, library with saving originals, Trash, phones and approvals, joining and recovery.
+- The app asks the NAS for its version and features (`GET /v1/info`). If the two are too far apart, it pauses backups and says what to update.
 - A design document for each app, in its folder.
 - `dev/sim-nas.sh`: a simulated NAS (the real server with throwaway storage) for trying the apps.
 - Documentation: introduction, getting started, NAS onboarding with a page per NAS, interfaces, extending and testing, release process.

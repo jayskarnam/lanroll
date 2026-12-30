@@ -38,7 +38,12 @@ struct LanrollApp: App {
         }
         .onChange(of: phase) { _, now in
             if now == .background { BackgroundSync.schedule() }
-            if now == .active, model.isPaired { Task { await model.sync() } }
+            if now == .active, model.isPaired {
+                Task {
+                    await model.checkNas()
+                    await model.sync()
+                }
+            }
         }
     }
 }

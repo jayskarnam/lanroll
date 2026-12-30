@@ -14,6 +14,7 @@ It has no screens and no starting point of its own. Each app builds a `LanrollCl
 | Read a scanned or pasted code | [`ScannedCode.parse`](src/commonMain/kotlin/app/lanroll/shared/ScannedCode.kt) | `AppModel.scan` |
 | Pair, join, recover, browse, delete, approve, revoke | [`LanrollClient`](src/commonMain/kotlin/app/lanroll/shared/LanrollClient.kt), one method per request | `AppModel` |
 | Back up photos and videos | [`SyncEngine.sync`](src/commonMain/kotlin/app/lanroll/shared/SyncEngine.kt) | `SyncCoordinator` |
+| Check that the app and the NAS fit together | `LanrollClient.nasInfo`, then [`NasInfo.compatibility`](src/commonMain/kotlin/app/lanroll/shared/NasInfo.kt) | `AppModel.checkNas` |
 | Find photos the phone doesn't have | `missingOnPhone` | Not used yet (for "Restore all to this phone") |
 
 ## What each app supplies

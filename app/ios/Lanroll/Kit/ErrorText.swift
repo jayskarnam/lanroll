@@ -33,6 +33,17 @@ enum ErrorText {
         }
     }
 
+    /// What to update when the app and the NAS can't work together.
+    static func message(compatibility: NasCompatibility) -> String? {
+        switch compatibility {
+        case NasCompatibility.nasTooOld:
+            return "Backups are paused: Lanroll on your NAS is too old for this app. Ask whoever runs the NAS to update it."
+        case NasCompatibility.appTooOld:
+            return "Backups are paused: this app is too old for your NAS. Update Lanroll on this iPhone."
+        default: return nil
+        }
+    }
+
     /// Why a sync stopped, for the home screen.
     static func message(stop: StopReason?) -> String? {
         switch stop {

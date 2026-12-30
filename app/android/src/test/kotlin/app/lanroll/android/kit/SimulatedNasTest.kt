@@ -25,7 +25,9 @@ class SimulatedNasTest {
     private class Phone {
         val keys = SoftwareKeys()
         val photos = FakePhotos()
-        val model = AppModel(AppDependencies(ConfigStore(tempFile("nas")), keys, keys, FileSyncStore(tempFile("log")), photos, { true }))
+        private val config = ConfigStore(tempFile("nas"))
+        fun identity() = ClientIdentity(parseCertificate(config.load()!!.certificate), keys.connectionKey()!!)
+        val model = AppModel(AppDependencies(config, keys, keys, FileSyncStore(tempFile("log")), photos, { true }))
         val error get() = model.state.value.error
     }
 
@@ -43,12 +45,17 @@ class SimulatedNasTest {
         // Without a certificate the library is closed.
         val stranger = PinnedTransport(code.address, code.fingerprint) { null }.send(HttpRequest("GET", "/v1/assets"))
         assertTrue(stranger.networkError != null || stranger.status == 401, "status ${stranger.status}")
+        val asksVersion = PinnedTransport(code.address, code.fingerprint) { null }.send(HttpRequest("GET", "/v1/info"))
+        assertFalse("server_version" in asksVersion.text(), "strangers don't learn the version")
 
         // Pair and back up: a big file in several chunks, and a duplicate.
         val a = Phone()
         assertTrue(a.model.pair(code, "Phone A"), a.error)
         val oldSheet = assertNotNull(a.model.state.value.sheet)
         assertFalse(Phone().model.pair(code, "Again"), "a pairing code works once")
+        val asked = PinnedTransport(code.address, code.fingerprint) { a.identity() }
+        assertTrue("\"server_version\":\"" in asked.send(HttpRequest("GET", "/v1/info")).text())
+        assertTrue(a.model.checkNas())
         val big = Random.nextBytes(20 * 1024 * 1024 + 7)
         a.photos.files["big"] = big
         a.photos.files["small"] = Random.nextBytes(1000)

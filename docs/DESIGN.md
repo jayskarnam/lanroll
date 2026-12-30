@@ -40,6 +40,7 @@ Related documents:
 | Remote access | None. Home network only | [ADR-0007](adr/0007-home-network-only.md) |
 | Thumbnails | Made on the phone; the NAS stores them as opaque bytes | [ADR-0008](adr/0008-phone-made-thumbnails.md) |
 | Crypto library | aws-lc-rs; post-quantum hybrid key exchange | [ADR-0009](adr/0009-aws-lc-rs-post-quantum.md) |
+| App and NAS versions | The NAS lists its API versions and optional features; the app adapts or says what to update | [ADR-0010](adr/0010-nas-info.md) |
 | Testing | ≥ 95% line coverage, enforced in CI; named security tests | [`TESTING.md`](TESTING.md) |
 
 ## Components

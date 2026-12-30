@@ -13,6 +13,7 @@ Each file records one design decision: the context, what was decided, why, and w
 | [0007](0007-home-network-only.md) | Home network only, no remote access | Accepted |
 | [0008](0008-phone-made-thumbnails.md) | Phones make thumbnails; the NAS never decodes images | Accepted |
 | [0009](0009-aws-lc-rs-post-quantum.md) | aws-lc-rs crypto provider with post-quantum key exchange | Accepted |
+| [0010](0010-nas-info.md) | The NAS tells the app its version and features | Accepted |
 
 ## Template
 ```markdown

@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -153,6 +154,39 @@ class ClientTest {
         assertEquals("/v1/activity?since=4", t.requests.last().path)
         c.deny("r_1")
         assertEquals("""{"request_id":"r_1"}""", t.requests.last().body!!.decodeToString())
+    }
+
+    @Test
+    fun nasInfoAndCompatibility() = runSuspend {
+        var reply = ok("""{"server_version":"1.2.0","api_versions":[1,2],"features":["albums"],"later":true}""")
+        val (t, c) = client { reply }
+        val info = c.nasInfo()
+        assertEquals("GET /v1/info", t.requests.last().let { "${it.method} ${it.path}" })
+        assertEquals(NasInfo("1.2.0", listOf(1, 2), setOf("albums")), info)
+        assertTrue(info.supports("albums"))
+        assertFalse(info.supports("maps"))
+        assertEquals(NasCompatibility.OK, info.compatibility)
+        assertEquals(NasCompatibility.APP_TOO_OLD, info.copy(apiVersions = listOf(2, 3)).compatibility)
+        assertEquals(NasCompatibility.NAS_TOO_OLD, info.copy(apiVersions = listOf(1)).compatibilityWith(setOf(2, 3)))
+
+        reply = HttpResponse(404, body = """{"error":"not_found","message":""}""".encodeToByteArray())
+        assertEquals(NasInfo.BEFORE_INFO, c.nasInfo())
+        assertEquals(NasCompatibility.OK, NasInfo.BEFORE_INFO.compatibility)
+
+        reply = HttpResponse(401, body = """{"error":"revoked","message":""}""".encodeToByteArray())
+        assertTrue(assertFailsWith<LanrollException> { c.nasInfo() }.phoneRemoved)
+        for (bad in listOf(
+            """{"server_version":"1","api_versions":[],"features":[]}""",
+            """{"server_version":"1","api_versions":["1"],"features":[]}""",
+            """{"server_version":"1","api_versions":[[]],"features":[]}""",
+            """{"server_version":"1","api_versions":[1.5],"features":[]}""",
+            """{"server_version":"1","api_versions":[1],"features":[1]}""",
+            """{"server_version":"1","api_versions":[1],"features":[{}]}""",
+            """{"api_versions":[1],"features":[]}""",
+        )) {
+            reply = ok(bad)
+            assertFailsWith<FormatException>(bad) { c.nasInfo() }
+        }
     }
 
     @Test

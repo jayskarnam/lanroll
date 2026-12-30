@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.lanroll.android.LanrollApplication
 import app.lanroll.android.kit.ErrorText
 import app.lanroll.android.kit.SyncSummary
@@ -32,7 +34,8 @@ import kotlinx.coroutines.launch
 fun HomeScreen(app: LanrollApplication, state: UiState) {
     val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { app.scope.launch { app.model.backUpNow() } }
     val last = state.lastSync
-    val unfinished = last != null && (last.remaining > 0 || last.stopped != null)
+    val unfinished = state.updateNeeded != null || last != null && (last.remaining > 0 || last.stopped != null)
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { app.scope.launch { app.model.checkNas() } }
     Page("Backup") { padding ->
         Cards(padding) {
             InfoCard {
@@ -55,10 +58,9 @@ fun HomeScreen(app: LanrollApplication, state: UiState) {
                     LinearProgressIndicator({ s.done.toFloat() / s.total }, Modifier.fillMaxWidth())
                     Quiet("${s.done} of ${s.total}")
                 }
+                state.updateNeeded?.let { Notice(it) }
                 if (last != null && !state.syncing) {
-                    ErrorText.message(last.stopped)?.let {
-                        Text(it, Modifier.fillMaxWidth().background(Palette.amberTint, RoundedCornerShape(10.dp)).padding(10.dp), color = Palette.amber)
-                    }
+                    ErrorText.message(last.stopped)?.let { Notice(it) }
                     Quiet(summary(last))
                     state.lastSyncAt?.let { Quiet("Last checked ${shortTime(it)}") }
                 }
@@ -75,6 +77,10 @@ fun HomeScreen(app: LanrollApplication, state: UiState) {
         }
     }
 }
+
+@Composable
+private fun Notice(text: String) =
+    Text(text, Modifier.fillMaxWidth().background(Palette.amberTint, RoundedCornerShape(10.dp)).padding(10.dp), color = Palette.amber)
 
 private fun summary(s: SyncSummary): String = buildList {
     add("${s.uploaded} uploaded")

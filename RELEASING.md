@@ -14,6 +14,8 @@ Lanroll follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 Before 1.0.0, a MINOR bump may break things, and the release notes say so. Pre-releases add a suffix: `1.3.0-rc.1`.
 
+A new optional feature that phones use also gets a name in `FEATURES` (`server/crates/lanroll-api/src/lib.rs`) and in [`PROTOCOL.md`](docs/PROTOCOL.md#the-nas-itself), so apps can tell which NASes have it.
+
 The version lives in one place for the server, `version` under `[workspace.package]` in `server/Cargo.toml`, and the tag must match it.
 
 ## Branches and tags

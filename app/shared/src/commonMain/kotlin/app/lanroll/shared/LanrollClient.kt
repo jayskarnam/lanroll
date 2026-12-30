@@ -1,5 +1,7 @@
 package app.lanroll.shared
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -84,6 +86,26 @@ class LanrollClient(private val transport: Transport, private val signer: Approv
         val o = postJson("/v1/recover", fields)
         val newSheet = sheet(o, "new_recovery_sheet") ?: throw FormatException("`new_recovery_sheet` is missing")
         return Recovered(o.string("device_id"), o.string("user_id"), unb64(o.string("client_cert")), newSheet, o.long("revoked").toInt())
+    }
+
+    // ---- The NAS itself ----
+
+    /** The NAS's version and optional features. A NAS too old to know the request still gets an answer. */
+    @Throws(Exception::class)
+    suspend fun nasInfo(): NasInfo {
+        val o = try {
+            getJson("/v1/info").asObject()
+        } catch (e: LanrollException) {
+            if (e.code == "not_found") return NasInfo.BEFORE_INFO else throw e
+        }
+        val versions = o.array("api_versions").map {
+            (it as? JsonPrimitive)?.takeUnless { p -> p.isString }?.intOrNull ?: throw FormatException("`api_versions` must be whole numbers")
+        }
+        if (versions.isEmpty()) throw FormatException("`api_versions` is empty")
+        val features = o.array("features").map {
+            (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw FormatException("`features` must be text")
+        }
+        return NasInfo(o.string("server_version"), versions, features.toSet())
     }
 
     // ---- Phones ----
