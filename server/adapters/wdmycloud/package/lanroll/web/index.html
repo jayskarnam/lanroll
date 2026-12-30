@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Lanroll</title>
+<body style="font-family: sans-serif; margin: 2em">
+<h1>Lanroll</h1>
+<p><a id="admin" target="_blank" rel="noopener">Open Lanroll's admin page</a></p>
+<p>Your browser warns about the certificate because this NAS makes its own. If the page doesn't open, Lanroll isn't set up yet: turn on SSH, then run <code>sh /mnt/HD/HD_a2/Nas_Prog/lanroll/setup.sh</code> on the NAS.</p>
+<script>document.getElementById("admin").href = "https://" + location.hostname + ":8444/admin";</script>
+</body>
+</html>

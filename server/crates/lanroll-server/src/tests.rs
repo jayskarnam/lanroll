@@ -233,3 +233,18 @@ fn packaged_configs_parse() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn start_as_drops_to_an_unprivileged_user_only() -> TestResult {
+    let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let start = args(&["start", "--run-as", "10001", "--config", "c.toml"]);
+    assert_eq!(cli::parse(&start)?, cli::Command::StartAs(10001, "c.toml".into()));
+    for bad in ["0", "-1", "root", "4294967295", ""] {
+        assert!(cli::parse(&args(&["start", "--run-as", bad, "--config", "c.toml"])).is_err(), "{bad}");
+    }
+    assert!(cli::parse(&args(&["start", "--run-as", "10001"])).is_err());
+    assert!(cli::run_sync(&cli::Command::StartAs(1, "c".into()), &mut std::io::empty(), &mut Vec::new()).is_err());
+    let command = cli::as_user(Path::new("/bin/x"), 10001, Path::new("c.toml"));
+    assert_eq!(command.get_args().collect::<Vec<_>>(), ["start", "--config", "c.toml"]);
+    Ok(())
+}

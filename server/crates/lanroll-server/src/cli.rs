@@ -8,7 +8,8 @@
 //! ```
 
 use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
 
 use crate::{Config, ServerError};
 
@@ -21,6 +22,9 @@ pub enum Command {
     Serve(PathBuf),
     /// `init` (safe to repeat) and then `serve`, for containers that run one command.
     Start(PathBuf),
+    /// Restart this program as the given unprivileged user and group id, then `start`.
+    /// For NAS whose app scripts run as root.
+    StartAs(u32, PathBuf),
     /// Print an Argon2id hash of a password read from stdin.
     HashPassword,
     /// Print usage.
@@ -32,6 +36,7 @@ pub const USAGE: &str = "usage:
   lanroll-server init  --config <file>   set up the photo store, keys and database
   lanroll-server serve --config <file>   run the server
   lanroll-server start --config <file>   init (safe to repeat), then serve
+  lanroll-server start --run-as <id> --config <file>   drop root first, then start
   lanroll-server hash-password           hash an admin password read from stdin
 ";
 
@@ -48,12 +53,33 @@ pub fn parse(args: &[String]) -> Result<Command, ServerError> {
         [cmd, rest @ ..] => match cmd.as_str() {
             "init" => Ok(Command::Init(config_arg(rest)?)),
             "serve" => Ok(Command::Serve(config_arg(rest)?)),
-            "start" => Ok(Command::Start(config_arg(rest)?)),
+            "start" => match rest {
+                [flag, id, rest @ ..] if flag == "--run-as" => {
+                    Ok(Command::StartAs(unprivileged_id(id)?, config_arg(rest)?))
+                }
+                _ => Ok(Command::Start(config_arg(rest)?)),
+            },
             "hash-password" if rest.is_empty() => Ok(Command::HashPassword),
             "help" | "--help" | "-h" => Ok(Command::Help),
             other => Err(ServerError::Config(format!("unknown command `{other}`"))),
         },
     }
+}
+
+/// A user id to drop to. Root is refused.
+fn unprivileged_id(text: &str) -> Result<u32, ServerError> {
+    match text.parse() {
+        Ok(id) if id != 0 && id != u32::MAX => Ok(id),
+        _ => Err(ServerError::Config("--run-as needs a user id other than root".into())),
+    }
+}
+
+/// The command that runs this program again as `id`, with no extra groups:
+/// the standard library clears them when it changes user from root.
+pub fn as_user(program: &Path, id: u32, config: &Path) -> std::process::Command {
+    let mut command = std::process::Command::new(program);
+    command.arg("start").arg("--config").arg(config).uid(id).gid(id);
+    command
 }
 
 /// Runs every command except `serve` (which needs the async runtime; see `main.rs`).
@@ -82,6 +108,8 @@ pub fn run_sync(command: &Command, stdin: &mut dyn BufRead, out: &mut dyn Write)
             writeln!(out, "NAS key fingerprint: {fingerprint}")?;
             Ok(0)
         }
-        Command::Serve(_) | Command::Start(_) => Err(ServerError::Config("serve must be run from main".into())),
+        Command::Serve(_) | Command::Start(_) | Command::StartAs(..) => {
+            Err(ServerError::Config("serve must be run from main".into()))
+        }
     }
 }

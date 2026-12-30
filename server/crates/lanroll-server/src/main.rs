@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 use std::io::{self, BufRead};
+use std::os::unix::process::CommandExt;
 use std::process::ExitCode;
 use std::sync::Arc;
 
@@ -20,6 +21,8 @@ fn main() -> ExitCode {
             cli::run_sync(&Command::Init(path.clone()), &mut io::empty(), &mut io::stdout())?;
             serve(&path)
         }
+        // `exec` only returns if it failed, so the server never carries on as root.
+        Command::StartAs(id, path) => Err(cli::as_user(&std::env::current_exe()?, id, &path).exec().into()),
         other => cli::run_sync(&other, &mut io::stdin().lock() as &mut dyn BufRead, &mut io::stdout()),
     });
     match result {
