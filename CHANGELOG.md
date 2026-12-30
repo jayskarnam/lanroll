@@ -15,6 +15,8 @@ All notable changes to Lanroll are listed here. The format follows [Keep a Chang
 - A design document for each app, in its folder.
 - `dev/sim-nas.sh`: a simulated NAS (the real server with throwaway storage) for trying the apps.
 - Documentation: introduction, getting started, NAS onboarding with a page per NAS, interfaces, extending and testing, release process.
+- WD My Cloud OS 5 (beta, EX2 Ultra): adapter, app package and install guide, with a CI build for 32-bit ARM.
+- `lanroll-server start --run-as <id>`: drops root before starting, for NAS that run app scripts as root.
 
 ### Fixed
 - Install guides: how to install before the first release is published, and how to build and test the Android app.

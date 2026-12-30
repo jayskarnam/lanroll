@@ -69,6 +69,7 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 | `qnap` | QPKG |
 | `truenas` | TrueNAS app |
 | `unraid` | Community Applications template |
+| `wdmycloud` | My Cloud OS 5 app (`.bin`) |
 
 ## Adding a new NAS, step by step
 1. Copy `server/adapters/generic/` to `server/adapters/<your-nas>/` and rename the crate to `lanroll-adapter-<your-nas>`.
@@ -87,6 +88,7 @@ Each adapter owns its packaging in `server/adapters/<name>/package/`:
 | QNAP QTS 5 / QuTS hero | `qnap` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
 | TrueNAS 24.10+ (SCALE) | `truenas` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
 | Unraid 6.12+ | `unraid` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
+| WD My Cloud OS 5 | `wdmycloud` | 🧪 Beta: passes the suite on a simulated file system; needs a real-hardware run |
 
 ### How each brand adapter decides a folder is private
 | Adapter | Store location | Share sources it checks |

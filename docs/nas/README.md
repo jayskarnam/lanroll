@@ -9,6 +9,7 @@ This section is about running Lanroll on a NAS: how NAS support is built, how to
 | [QNAP](qnap.md) | QTS and QuTS hero package: supported setup, status, limits |
 | [TrueNAS](truenas.md) | Custom app on TrueNAS 24.10 or newer |
 | [Unraid](unraid.md) | Docker container from a template on Unraid 6.12 or newer |
+| [WD My Cloud](wdmycloud.md) | My Cloud OS 5 app for the EX2 Ultra |
 | [Linux with Docker](linux.md) | Any other Linux machine: the generic adapter |
 | [Extending and testing](extending.md) | Adding an API, customizing, testing, guardrails and performance, adding a NAS brand |
 
@@ -25,6 +26,7 @@ Adapters are compiled into the server, never loaded at runtime, and every adapte
 | QNAP QTS 5, QuTS hero | `qnap` | QPKG | Beta, developers only |
 | TrueNAS 24.10 or newer | `truenas` | Custom app (Docker) | Beta |
 | Unraid 6.12 or newer | `unraid` | Docker container from a template | Beta |
+| WD My Cloud OS 5 (EX2 Ultra) | `wdmycloud` | My Cloud app (`.bin`) | Beta |
 
 **Beta** means the adapter passes the conformance suite on a simulated copy of that NAS's file system in CI, but hasn't yet passed it on real hardware. It becomes **Available** when someone runs the suite on a real NAS (or the vendor's official virtual machine) and the output is attached to a pull request.
 

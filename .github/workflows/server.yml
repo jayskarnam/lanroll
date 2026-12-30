@@ -55,3 +55,59 @@ jobs:
       - name: Build image
         working-directory: .
         run: docker build -f server/adapters/generic/package/Dockerfile -t lanroll:ci server
+
+  armv7:
+    name: 32-bit ARM static binary builds, passes tests and starts
+    runs-on: ubuntu-latest
+    env:
+      TARGET: armv7-unknown-linux-musleabihf
+      # Some NAS kernels use memory pages bigger than 4 KiB, so align for up to 64 KiB.
+      CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=65536"
+      CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUNNER: qemu-arm-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake clang libclang-dev qemu-user-static
+      - run: pip install --user --break-system-packages ziglang==0.13.0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-musleabihf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+          key: armv7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - run: cargo install --locked bindgen-cli
+      - name: Build
+        run: cargo zigbuild --release --locked -p lanroll-server --target "$TARGET"
+      - name: It is a static 32-bit ARM program
+        run: |
+          file "target/$TARGET/release/lanroll-server" | tee /dev/stderr | grep -E 'ELF 32-bit.*ARM.*static'
+      - name: It sets itself up and starts (emulated)
+        run: |
+          bin="qemu-arm-static target/$TARGET/release/lanroll-server"
+          mkdir -p "$RUNNER_TEMP/nas/store"
+          hash=$(echo "ci-only-password" | $bin hash-password)
+          cat > "$RUNNER_TEMP/nas/lanroll.toml" <<EOF
+          store = "$RUNNER_TEMP/nas/store"
+          phone_listen = "127.0.0.1:8443"
+          admin_listen = "127.0.0.1:8444"
+          phone_address = "127.0.0.1:8443"
+          adapter = "generic"
+          [generic]
+          storage_roots = ["$RUNNER_TEMP/nas"]
+          lan_subnets = ["127.0.0.0/8"]
+          admin_user = "admin"
+          admin_password_hash = "$hash"
+          EOF
+          $bin start --config "$RUNNER_TEMP/nas/lanroll.toml" & server=$!
+          for _ in $(seq 60); do curl -sk -o /dev/null https://127.0.0.1:8444/admin && break; sleep 1; done
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8444/admin)" = 200
+          kill "$server"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lanroll-server-armv7
+          path: server/target/armv7-unknown-linux-musleabihf/release/lanroll-server
+      - name: Tests (emulated)
+        run: cargo zigbuild --tests --workspace --locked --target "$TARGET" && cargo-zigbuild test --workspace --locked --target "$TARGET"

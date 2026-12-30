@@ -1,0 +1,19 @@
+Package:	lanroll
+Version:	@VERSION@
+Packager:	Lanroll
+Email:
+Homepage:	https://github.com/jayskarnam/lanroll
+Description:	Backs up your phone's photos to this NAS, for paired phones only.
+Icon:			lanroll.svg
+AddonShowName:	Lanroll
+AddonIndexPage:	index.html
+AddonUsedPort:	8443
+InstDepend:
+InstConflict:
+StartDepend:
+StartConflict:
+CenterType:	1
+UserControl:	1
+MinFWVer:
+MaxFWVer:
+IndividualFlag:	0

@@ -13,6 +13,7 @@ members = [
     "adapters/qnap",
     "adapters/truenas",
     "adapters/unraid",
+    "adapters/wdmycloud",
 ]
 
 [workspace.package]
@@ -35,6 +36,7 @@ lanroll-adapter-synology = { path = "adapters/synology" }
 lanroll-adapter-qnap = { path = "adapters/qnap" }
 lanroll-adapter-truenas = { path = "adapters/truenas" }
 lanroll-adapter-unraid = { path = "adapters/unraid" }
+lanroll-adapter-wdmycloud = { path = "adapters/wdmycloud" }
 
 argon2 = { version = "0.6", features = ["password-hash", "alloc"] }
 axum = { version = "0.8", default-features = false, features = ["json", "query", "tokio", "http1"] }

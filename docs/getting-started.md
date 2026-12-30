@@ -45,6 +45,7 @@ Installation differs by NAS, so it has its own section: [NAS onboarding](nas/REA
 | QNAP QTS 5, QuTS hero | [QNAP](nas/qnap.md) | No |
 | TrueNAS 24.10 or newer | [TrueNAS](nas/truenas.md) | Yes, built in |
 | Unraid 6.12 or newer | [Unraid](nas/unraid.md) | Yes, built in |
+| WD My Cloud EX2 Ultra, My Cloud OS 5 | [WD My Cloud](nas/wdmycloud.md) | No |
 | Any other Linux machine | [Linux with Docker](nas/linux.md) | Yes, you install it |
 
 Come back here when your NAS page says the server is running and you've written down the **NAS key fingerprint**.

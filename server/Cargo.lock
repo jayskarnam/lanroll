@@ -762,6 +762,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "lanroll-adapter-wdmycloud"
+version = "0.1.0"
+dependencies = [
+ "ipnet",
+ "lanroll-adapter-api",
+ "lanroll-adapter-generic",
+ "serde",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "lanroll-admin"
 version = "0.1.0"
 dependencies = [
@@ -835,6 +847,7 @@ dependencies = [
  "lanroll-adapter-synology",
  "lanroll-adapter-truenas",
  "lanroll-adapter-unraid",
+ "lanroll-adapter-wdmycloud",
  "lanroll-admin",
  "lanroll-api",
  "lanroll-core",
