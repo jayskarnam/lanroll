@@ -47,7 +47,7 @@ Lines only the generic adapter has, in its `[generic]` section:
    ```
 
    Every command below runs *on the machine*, in that `lanroll` folder (`cd ~/lanroll`).
-3. Download the release image and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
+3. Download the release image (if there is no release yet, [build it first](README.md#before-the-first-release) and skip the `pull` line) and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
 
    ```sh
    sudo docker compose pull
@@ -80,7 +80,7 @@ Lines only the generic adapter has, in its `[generic]` section:
 
 ## Install without Docker (systemd)
 
-1. Download `lanroll-server-<version>-x86_64-linux-musl` from the latest release and install it: `sudo install -m 0755 lanroll-server-<version>-x86_64-linux-musl /usr/local/bin/lanroll-server`.
+1. Download `lanroll-server-<version>-x86_64-linux-musl` from the latest release (if there is no release yet, [build it first](README.md#before-the-first-release)) and install it: `sudo install -m 0755 lanroll-server-<version>-x86_64-linux-musl /usr/local/bin/lanroll-server`.
 2. Create the account and folders:
 
    ```sh

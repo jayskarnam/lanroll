@@ -39,7 +39,7 @@ These steps assume your pool is called `tank`. If it isn't, replace `tank` in ev
    cd server/adapters/truenas/package
    scp lanroll-shares.sh truenas.toml <NAS account>@<NAS address>:~/
    ```
-4. *On the NAS*, in your home folder, create the folders, install the script as root's, and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
+4. If there is no release yet, [build it first](README.md#before-the-first-release). Then, *on the NAS*, in your home folder, create the folders, install the script as root's, and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
 
    ```sh
    sudo mkdir -p /mnt/tank/apps/lanroll/config /mnt/tank/apps/lanroll-shares

@@ -40,6 +40,36 @@ Each release ([`RELEASING.md`](../../RELEASING.md)) publishes:
 
 To build any of these yourself instead, see [Building from source](extending.md#building-from-source).
 
+### Before the first release
+
+If the [Releases page](https://github.com/jayskarnam/lanroll/releases) is empty, there is no `.spk`, no binary and no container image to download, and `docker pull` or `docker run` with `ghcr.io/jayskarnam/lanroll` fails. Build what your NAS needs first, then follow its page:
+
+| Your NAS | Do this first |
+|---|---|
+| Synology | Build the `.spk` with [Building from source](extending.md#building-from-source) (needs a Linux computer), and use it in the install step that asks for the downloaded file |
+| TrueNAS, Unraid, Linux with Docker | Build the image and load it on the NAS with the commands below |
+| Linux without Docker | Build the static binary with [Building from source](extending.md#building-from-source) |
+| QNAP | Nothing to install yet: the package can't be built ([what's missing](qnap.md#whats-missing-before-qnap-is-supported)) |
+
+To build and load the image, you need Docker on your computer. Check the [NAS's processor](#check-the-nass-processor) first, and use `linux/arm64` below if it is ARM.
+
+*On your computer*, from the repository root:
+
+```sh
+cd server
+docker buildx build --platform linux/amd64 -f adapters/generic/package/Dockerfile -t ghcr.io/jayskarnam/lanroll:latest --load .
+docker save ghcr.io/jayskarnam/lanroll:latest | gzip > lanroll.tar.gz
+scp lanroll.tar.gz <NAS account>@<NAS address>:
+```
+
+*On the NAS* (without `sudo` if you are `root`), in the folder you copied it to:
+
+```sh
+sudo docker load -i lanroll.tar.gz
+```
+
+The image now has the name the NAS pages use, so their commands work as written. Skip any `docker compose pull`, which would look for a published image. This hasn't been tried yet on a real TrueNAS or Unraid.
+
 ## Before you start
 
 Every install uses two machines, and every step says which one it runs on:

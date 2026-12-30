@@ -39,7 +39,7 @@ You need Unraid's `root` account.
    cd server/adapters/unraid/package
    scp unraid.toml lanroll.xml root@<NAS address>:/root/
    ```
-4. *On the NAS*, create the folder and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
+4. If there is no release yet, [build it first](README.md#before-the-first-release). Then, *on the NAS*, create the folder and make the admin password hash ([how it works](README.md#making-the-admin-password-hash)):
 
    ```sh
    mkdir -p /mnt/user/appdata/lanroll/config
