@@ -90,6 +90,10 @@ pub struct Config {
     #[cfg(feature = "unraid")]
     #[serde(default)]
     pub unraid: Option<lanroll_adapter_unraid::UnraidConfig>,
+    /// Settings for the WD My Cloud adapter.
+    #[cfg(feature = "wdmycloud")]
+    #[serde(default)]
+    pub wdmycloud: Option<lanroll_adapter_wdmycloud::WdMyCloudConfig>,
     /// Settings for the generic adapter.
     #[cfg(feature = "generic")]
     #[serde(default)]
@@ -126,6 +130,10 @@ impl Config {
         #[cfg(feature = "unraid")]
         if let Some(c) = &self.unraid {
             out.push(Box::new(lanroll_adapter_unraid::UnraidAdapter::new(c.clone())));
+        }
+        #[cfg(feature = "wdmycloud")]
+        if let Some(c) = &self.wdmycloud {
+            out.push(Box::new(lanroll_adapter_wdmycloud::WdMyCloudAdapter::new(c.clone())));
         }
         #[cfg(feature = "generic")]
         if let Some(g) = &self.generic {

@@ -1,0 +1,13 @@
+# Lanroll on WD My Cloud OS 5. Made by setup.sh; run it again to change the admin password.
+
+# A hidden folder on the data volume: My Cloud can't make a share of it.
+store = "/mnt/HD/HD_a2/.lanroll/store"
+phone_listen = "0.0.0.0:8443"
+admin_listen = "0.0.0.0:8444"
+phone_address = "@NAS_IP@:8443"
+adapter = "wdmycloud"
+
+[wdmycloud]
+lan_subnets = ["192.168.0.0/16"]
+admin_user = "admin"
+admin_password_hash = "@HASH@"

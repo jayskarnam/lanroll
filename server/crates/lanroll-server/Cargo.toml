@@ -14,12 +14,13 @@ path = "src/main.rs"
 
 [features]
 # Release builds include every adapter; each is a feature so ports can trim.
-default = ["generic", "synology", "qnap", "truenas", "unraid"]
+default = ["generic", "synology", "qnap", "truenas", "unraid", "wdmycloud"]
 generic = ["dep:lanroll-adapter-generic"]
 synology = ["dep:lanroll-adapter-synology"]
 qnap = ["dep:lanroll-adapter-qnap"]
 truenas = ["dep:lanroll-adapter-truenas"]
 unraid = ["dep:lanroll-adapter-unraid"]
+wdmycloud = ["dep:lanroll-adapter-wdmycloud"]
 
 [dependencies]
 axum = { workspace = true }
@@ -32,6 +33,7 @@ lanroll-adapter-qnap = { workspace = true, optional = true }
 lanroll-adapter-synology = { workspace = true, optional = true }
 lanroll-adapter-truenas = { workspace = true, optional = true }
 lanroll-adapter-unraid = { workspace = true, optional = true }
+lanroll-adapter-wdmycloud = { workspace = true, optional = true }
 lanroll-admin = { workspace = true }
 lanroll-api = { workspace = true }
 lanroll-core = { workspace = true }

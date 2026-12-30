@@ -207,10 +207,11 @@ fn brand_adapters_come_before_generic() -> TestResult {
     let brands = "\n[synology]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n\
         [qnap]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n\
         [truenas]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nshares_snapshot = \"/nope/s.json\"\n\
+        [wdmycloud]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n\
         [unraid]\nlan_subnets = [\"10.0.0.0/24\"]\nadmin_user = \"a\"\nadmin_password_hash = \"h\"\nroot = \"/nope\"\n";
     let config = Config::parse(&(config_text(dir.path(), "")? + brands))?;
     let ids: Vec<&str> = config.adapters().iter().map(|a| a.id()).collect();
-    assert_eq!(ids, ["synology", "qnap", "truenas", "unraid", "generic"]);
+    assert_eq!(ids, ["synology", "qnap", "truenas", "unraid", "wdmycloud", "generic"]);
     // None of the brands detects its NAS here, so generic is chosen.
     assert!(config.select_adapter().is_ok_and(|a| a.id() == "generic"));
     Ok(())
@@ -224,6 +225,7 @@ fn packaged_configs_parse() -> TestResult {
         ("qnap/package/lanroll.toml.in", "qnap"),
         ("truenas/package/truenas.toml", "truenas"),
         ("unraid/package/unraid.toml", "unraid"),
+        ("wdmycloud/package/lanroll/lanroll.toml.in", "wdmycloud"),
     ] {
         let config = Config::load(&root.join(file))?;
         assert_eq!(config.adapter.as_deref(), Some(adapter), "{file}");
