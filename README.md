@@ -76,24 +76,52 @@ Photos taken since the phone last synced at home exist only on that phone, so th
 
 ## Roadmap
 
-The server comes first. The phone apps start only once the server is complete and tested. Every milestone keeps test coverage at **95% or higher** ([`docs/TESTING.md`](docs/TESTING.md)).
+**Where we are:** the server and both apps are built and pass their tests. Nothing is released yet, and the apps haven't been tried on real phones. Next come real-device testing, the gaps listed below, and a security review.
 
-**Server**
-- [x] **M0** Design and documentation
-- [x] **M1** Server core: users, keys, phone CA, TLS 1.3 + mTLS, paired-phone list, admin API pairing, adapter interface + conformance suite, `generic` adapter
-- [x] **M2** Uploads: resumable, per-user SHA-256 de-duplication, originals preserved, thumbnails
-- [x] **M3** Library and safety: browse, download, approval signatures, delete to trash, restore, purge
-- [x] **M4** Phone management and recovery: approve new phones, revoke, recovery sheets, lockouts, admin web page with pairing QR image
-- [x] **M5** NAS adapters: Synology, QNAP, TrueNAS, Unraid (beta until each passes the conformance suite on real hardware)
+### Done
 
-**Phone apps** (after the server)
-- [x] **M6** Shared Kotlin Multiplatform module: protocol client, sync engine, recovery-sheet format
-- [ ] **M7** iPhone app (in review)
-- [ ] **M8** Android app
+| | Milestone | What it brought | Merged |
+|---|---|---|---|
+| ✅ | **M0** Design | Design, threat model, protocol, decision records | – |
+| ✅ | **M1** Server core | People, phone certificates, TLS 1.3 with both sides proving who they are, pairing, adapter interface and conformance suite | [#1](https://github.com/jayskarnam/lanroll/pull/1) |
+| ✅ | **M2** Uploads | Resumable uploads, no duplicates, untouched originals, thumbnails | [#2](https://github.com/jayskarnam/lanroll/pull/2) |
+| ✅ | **M3** Library and safety | Browse, download, signed approvals, Trash, restore, delete for good | [#3](https://github.com/jayskarnam/lanroll/pull/3) |
+| ✅ | **M4** Phones and recovery | Approve and remove phones, recovery sheets, lockouts, admin page | [#4](https://github.com/jayskarnam/lanroll/pull/4) |
+| ✅ | **M5** NAS adapters | Synology, QNAP, TrueNAS and Unraid, all in beta until tested on real hardware | [#5](https://github.com/jayskarnam/lanroll/pull/5) |
+| ✅ | **M6** Shared phone code | API client, backup engine, code and QR formats | [#6](https://github.com/jayskarnam/lanroll/pull/6) |
+| ✅ | **M7** iPhone app | Pairing, backup, library, Trash, phones, recovery | [#7](https://github.com/jayskarnam/lanroll/pull/7) |
+| ✅ | **M8** Android app | The same, plus automatic backup when joining Wi-Fi, saving originals to the phone, and a simulated NAS for trying it | [#9](https://github.com/jayskarnam/lanroll/pull/9) |
 
-**Release**
-- [ ] **M9** Security review and adversarial testing
-- [ ] **v1.0.0** First stable release ([`RELEASING.md`](RELEASING.md))
+### In progress
+
+| | What | Why | |
+|---|---|---|---|
+| 🚧 | App and NAS tell each other their versions | An app can say "update your NAS" instead of showing an error | [#10](https://github.com/jayskarnam/lanroll/pull/10) |
+
+### Planned before 1.0
+
+| | What | Where |
+|---|---|---|
+| ⬜ | Try both apps on real phones: camera scanning, fingerprint and face unlock, background backup | Apps |
+| ⬜ | Back up by itself on arriving home. Today this waits until iOS allows it or the app is opened | iPhone |
+| ⬜ | Notice new photos, and keep uploading after the app is suspended | iPhone |
+| ⬜ | Lock the library behind Face ID | iPhone |
+| ⬜ | Save originals back to the phone | iPhone |
+| ⬜ | Show the newest activity first | iPhone |
+| ⬜ | "Restore all to this phone" after a lost phone | Both apps |
+| ⬜ | Make missing thumbnails again from the original | Both apps |
+| ⬜ | Run the conformance suite on a real Synology, QNAP, TrueNAS and Unraid | NAS |
+| ⬜ | **M9** Security review and adversarial testing | All |
+| ⬜ | **v1.0.0** First stable release ([`RELEASING.md`](RELEASING.md)) | All |
+
+### Under consideration
+
+- Have the NAS check that an Android phone's keys really are in secure hardware.
+- Sharing albums between people on the same NAS.
+
+Remote access isn't planned: Lanroll works on the home network only ([ADR-0007](docs/adr/0007-home-network-only.md)).
+
+Each app's own list of gaps is in its design document: [iPhone](app/ios/DESIGN.md#known-gaps), [Android](app/android/DESIGN.md#known-gaps). A pull request that finishes something here updates this section. Every change keeps test coverage at **95% or higher** ([`docs/TESTING.md`](docs/TESTING.md)).
 
 ## Open decisions
 
